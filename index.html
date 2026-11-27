@@ -9034,4 +9034,304 @@ if(map){
   window.__portalTour={start:startTour, show:showStep, welcome:showWelcome};
 })();
 </script>
+<!-- ===== FRONT DOOR (platform landing) ===== -->
+<style id="fd-styles">
+#fd{position:fixed;inset:0;z-index:100000;overflow-y:auto;background:var(--bg);color:var(--ink);font-family:var(--body);
+  transition:opacity .35s ease,visibility .35s;-webkit-overflow-scrolling:touch}
+#fd.gone{opacity:0;visibility:hidden;pointer-events:none}
+#fd *{box-sizing:border-box}
+.fd-wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.fd-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+.fd-brand{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:700;font-size:15px;color:var(--ink)}
+.fd-brand img{height:28px;width:auto}
+.fd-brand .sep{width:1px;height:22px;background:var(--line)}
+.fd-skip{font-size:13px;color:var(--ink-2);background:none;border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-family:var(--body)}
+.fd-short{display:none}
+.fd-brand span{white-space:nowrap}
+.fd-skip{white-space:nowrap}
+.fd-skip:hover{border-color:var(--ink-3);color:var(--ink)}
+/* hero */
+.fd-hero{position:relative;padding:56px 0 48px;overflow:hidden}
+.fd-hex{position:absolute;right:-60px;top:-30px;width:520px;height:520px;opacity:.9;pointer-events:none}
+.fd-eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);font-weight:700;margin:0 0 14px}
+.fd-hero h1{font-family:var(--display);font-size:clamp(30px,5vw,52px);line-height:1.08;font-weight:700;margin:0 0 16px;max-width:640px;color:var(--ink);letter-spacing:-.01em}
+.fd-hero h1 span{color:var(--accent)}
+.fd-lede{font-size:clamp(15px,1.8vw,18px);line-height:1.55;color:var(--ink-2);max-width:560px;margin:0 0 30px}
+.fd-search{position:relative;max-width:560px}
+.fd-search input{width:100%;font:inherit;font-size:16px;padding:16px 18px 16px 48px;border:2px solid var(--line);border-radius:14px;
+  background:var(--panel);color:var(--ink);outline:none;box-shadow:0 6px 24px rgba(0,15,159,.07)}
+.fd-search input:focus{border-color:var(--accent)}
+.fd-search svg{position:absolute;left:17px;top:50%;transform:translateY(-50%);color:var(--ink-3)}
+.fd-sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  list-style:none;margin:0;padding:6px;max-height:320px;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,.12);z-index:2}
+.fd-sug li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+.fd-sug li.on,.fd-sug li:hover{background:var(--accent-soft)}
+.fd-sug .t{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);white-space:nowrap;align-self:center}
+.fd-sug .sub{color:var(--ink-3)}
+.fd-sug .none{color:var(--ink-3);cursor:default}
+.fd-hint{font-size:13px;color:var(--ink-3);margin:12px 0 0}
+.fd-hint button{background:none;border:none;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+/* sections */
+.fd-sec{padding:36px 0}
+.fd-sec h2{font-family:var(--display);font-size:22px;margin:0 0 6px;color:var(--ink)}
+.fd-sec .fd-sub{color:var(--ink-2);margin:0 0 22px;font-size:15px}
+.fd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.fd-card{position:relative;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 18px 18px;
+  cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:10px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.fd-card:hover,.fd-card:focus-visible{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.08);border-color:var(--c);outline:none}
+.fd-card::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;border-radius:14px 14px 0 0;background:var(--c)}
+.fd-ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.fd-card h3{font-family:var(--display);font-size:17px;margin:0;color:var(--ink)}
+.fd-card p{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2);flex:1}
+.fd-meta{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-3)}
+.fd-tag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:99px}
+.fd-tag.live{background:var(--green-soft);color:var(--good)}
+.fd-tag.beta{background:var(--warn-bg);color:var(--warn)}
+.fd-go{color:var(--c);font-weight:700;font-size:13px}
+/* tools */
+.fd-tools{background:var(--bg-2);border-radius:18px;padding:28px}
+.fd-tools .fd-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.fd-tool{background:var(--panel);border-radius:12px;padding:14px;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.fd-tool b{display:block;font-family:var(--display);font-size:14px;color:var(--ink);margin-bottom:4px}
+.fd-tools-cta{margin-top:18px;font:inherit;font-weight:700;font-size:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:10px;padding:11px 18px;cursor:pointer}
+/* audiences */
+.fd-aud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.fd-aud div{border-left:3px solid var(--green);padding:2px 0 2px 14px;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.fd-aud b{display:block;color:var(--ink);font-family:var(--display);margin-bottom:2px}
+/* footer band */
+.fd-band{margin:28px 0 0;background:#000F9F;color:#fff;border-radius:18px;padding:28px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.fd-band h2{color:#fff;margin:0 0 4px;font-family:var(--display);font-size:20px}
+.fd-band p{margin:0;color:rgba(255,255,255,.8);font-size:14px;max-width:560px;line-height:1.5}
+.fd-band a{background:#fff;color:#000F9F;font-weight:700;font-size:14px;text-decoration:none;border-radius:10px;padding:11px 18px;white-space:nowrap}
+.fd-foot{padding:22px 0 36px;font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fd-foot a{color:inherit}
+/* home button in portal header */
+#fdHome{margin-right:2px}
+@media (max-width:900px){
+  .fd-grid,.fd-aud{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fd-tools .fd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fd-hex{opacity:.35}
+}
+@media (max-width:560px){
+  .fd-wrap{padding:0 16px}
+  .fd-hero{padding:28px 0 32px}
+  .fd-grid,.fd-aud,.fd-tools .fd-grid{grid-template-columns:1fr}
+  .fd-tools{padding:20px}
+  .fd-skip{font-size:12px;padding:6px 10px}
+  .fd-long{display:none}.fd-short{display:inline}
+  .fd-brand{gap:8px;font-size:14px}.fd-brand img{height:22px}
+}
+</style>
+
+<div id="fd" role="dialog" aria-modal="true" aria-labelledby="fdTitle">
+  <div class="fd-wrap">
+    <div class="fd-top">
+      <div class="fd-brand"><span id="fdLogo"></span><span class="sep"></span><span>Analytics Portal</span></div>
+      <button type="button" class="fd-skip" data-fd="map"><span class="fd-long">Go straight to the map</span><span class="fd-short">Skip to map</span> →</button>
+    </div>
+
+    <section class="fd-hero">
+      <svg class="fd-hex" viewBox="0 0 520 520" aria-hidden="true">
+        <defs><polygon id="fdh" points="0,-34 29.4,-17 29.4,17 0,34 -29.4,17 -29.4,-17"/></defs>
+        <g id="fdHexG"></g>
+      </svg>
+      <p class="fd-eyebrow">Think City · Open data for Malaysia</p>
+      <h1 id="fdTitle">Understand any place in Malaysia — <span>from state to street.</span></h1>
+      <p class="fd-lede">Maps and data on people, resilience, heat and child-friendliness for every state, district and mukim. Free to explore, download and reuse.</p>
+      <div class="fd-search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="fdQ" type="search" autocomplete="off" placeholder="Search a state, district or mukim — e.g. Kinta, Johor Bahru, Sabah"
+          role="combobox" aria-expanded="false" aria-controls="fdSug" aria-label="Find a place">
+        <ul class="fd-sug" id="fdSug" role="listbox" hidden></ul>
+      </div>
+      <p class="fd-hint">Not sure where to start? <button type="button" data-fd="tour">Take a 1-minute tour</button></p>
+    </section>
+
+    <section class="fd-sec">
+      <h2>Explore by project</h2>
+      <p class="fd-sub">Each project answers a different question about how places are doing.</p>
+      <div class="fd-grid" id="fdProjects"></div>
+    </section>
+
+    <section class="fd-sec">
+      <div class="fd-tools">
+        <h2>Run your own analysis</h2>
+        <p class="fd-sub">Spatial tools that work on any layer in the portal. No GIS software needed.</p>
+        <div class="fd-grid">
+          <div class="fd-tool"><b>Priority mapping</b>Combine indicators with your own weights to find where to act first.</div>
+          <div class="fd-tool"><b>Travel time</b>See how far people can reach in 10, 20 or 30 minutes.</div>
+          <div class="fd-tool"><b>Proximity</b>Draw a radius around a site and see who lives inside it.</div>
+          <div class="fd-tool"><b>Gap analysis</b>Spot places where need is high but services are thin.</div>
+          <div class="fd-tool"><b>Hotspots</b>Find clusters of high or low values across the map.</div>
+        </div>
+        <button type="button" class="fd-tools-cta" data-fd="tools">Open the analysis tools →</button>
+      </div>
+    </section>
+
+    <section class="fd-sec">
+      <h2>Who it's for</h2>
+      <p class="fd-sub">Built so anyone working on a place can start from the same evidence.</p>
+      <div class="fd-aud">
+        <div><b>Councils &amp; agencies</b>Target budgets and services, and back up briefings with data.</div>
+        <div><b>Community groups</b>Make the case for your neighbourhood with official figures.</div>
+        <div><b>Funders &amp; partners</b>Find where support will make the most difference.</div>
+        <div><b>Researchers &amp; media</b>Download clean, cited datasets in CSV, Excel or GIS formats.</div>
+      </div>
+      <div class="fd-band">
+        <div><h2>Data is where it starts</h2>
+          <p>This portal is the <b>Diagnose</b> stage of Think City's 4D approach: Diagnose, Design, Deliver, Demonstrate. If the data points to a place that needs action, we can help you take the next step.</p></div>
+        <a href="https://thinkcity.com.my/about/contact" target="_blank" rel="noopener noreferrer">Talk to Think City →</a>
+      </div>
+    </section>
+
+    <div class="fd-foot">
+      <span>© Think City · Open data under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · Sources: DOSM, data.gov.my, MetMalaysia, geoBoundaries and others</span>
+      <span>Analytics Portal · Pilot</span>
+    </div>
+  </div>
+</div>
+
+<script id="fd-script">
+(function frontDoor(){
+  'use strict';
+  var fd=document.getElementById('fd'); if(!fd) return;
+  var PROJECTS=[
+    {key:'demo',det:'.demo-det',c:'var(--g5)',title:'Demography',tag:'live',
+     text:'Who lives where: population, age, households, ethnicity, income and poverty.',meta:'Census 2020 · HIES 2022',
+     ico:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c2.4-.2 4.3 1.3 5 4.2"/>'},
+    {key:'rpi',det:'.rpi-det',c:'var(--v4)',title:'Resilient Places Index',tag:'live',
+     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.0 · 160 districts',
+     ico:'<path d="M12 3 4 6.5v5.2c0 4.4 3.3 8.1 8 9.3 4.7-1.2 8-4.9 8-9.3V6.5z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/>'},
+    {key:'lst',det:'.lst-det',c:'var(--heat)',title:'Urban Heat',tag:'beta',
+     text:'Where it is hottest: land surface temperature and urban heat islands from satellite data.',meta:'Landsat · ERA5-Land',
+     ico:'<path d="M12 14.5V5a2 2 0 1 0-4 0v9.5a4 4 0 1 0 4 0z" transform="translate(2 0)"/><path d="M18 4v2M21 7h-2M20.1 4.9l-1.4 1.4"/>'},
+    {key:'cfc',det:'.cfc-det',c:'#7b5cd6',title:'Child Friendly Cities',tag:'beta',
+     text:'How well neighbourhoods work for children: walkability, air quality and intervention priority.',meta:'Penang · Kuala Lumpur',
+     ico:'<circle cx="12" cy="6" r="2.6"/><path d="M12 9v6M8 11.5l4-1.5 4 1.5M9.5 21l2.5-6 2.5 6"/>'}
+  ];
+  /* --- build project cards --- */
+  var pg=document.getElementById('fdProjects');
+  pg.innerHTML=PROJECTS.map(function(p){
+    return '<button type="button" class="fd-card" data-proj="'+p.key+'" style="--c:'+p.c+'">'+
+      '<span class="fd-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p.ico+'</svg></span>'+
+      '<h3>'+p.title+'</h3><p>'+p.text+'</p>'+
+      '<span class="fd-meta"><span class="fd-tag '+p.tag+'">'+(p.tag==='live'?'Live':'Beta')+'</span><span>'+p.meta+'</span></span>'+
+      '<span class="fd-go">Explore →</span></button>';
+  }).join('');
+  /* --- decorative hex cluster in brand colours --- */
+  (function(){
+    var g=document.getElementById('fdHexG'), cols=['var(--b2)','var(--b3)','var(--b4)','var(--a2)','var(--a3)','var(--a4)','var(--line)'], h='';
+    for(var r=0;r<8;r++)for(var q=0;q<8;q++){
+      var x=60+q*58.8+(r%2?29.4:0), y=40+r*51, d=Math.hypot(x-330,y-220);
+      if(d>230||Math.random()<.28) continue;
+      h+='<use href="#fdh" x="'+x.toFixed(1)+'" y="'+y+'" fill="'+cols[Math.floor(Math.random()*cols.length)]+'" opacity="'+(0.35+0.6*(1-d/230)).toFixed(2)+'"/>';
+    }
+    g.innerHTML=h;
+  })();
+  /* --- reuse the Think City logo from the portal header --- */
+  var logo=document.querySelector('header .tc-logo'); if(logo){ var l=logo.cloneNode(true); l.removeAttribute('class'); document.getElementById('fdLogo').appendChild(l); }
+
+  /* --- show / hide --- */
+  function sidebarOpen(){ var mr=document.querySelector('.maprow'); if(mr&&mr.classList.contains('sb-hidden')) document.getElementById('sbShow')?.click(); }
+  function close(){
+    killWelcome(); fd.classList.add('gone'); document.documentElement.style.overflow='';
+    setTimeout(function(){ try{ if(typeof map!=='undefined'&&map) map.resize(); }catch(e){} },60);
+  }
+  function open(){
+    fd.classList.remove('gone'); document.documentElement.style.overflow='hidden';
+    fd.scrollTop=0; setTimeout(function(){ document.getElementById('fdQ').focus({preventScroll:true}); },50);
+  }
+  function openProject(key){
+    var p=PROJECTS.filter(function(x){return x.key===key;})[0]; if(!p) return;
+    close(); sidebarOpen();
+    var det=document.querySelector('#lpanel '+p.det);
+    if(det){ if(det.open) { try{ switchProject(key); }catch(e){} } else det.open=true; }
+    else { try{ switchProject(key); }catch(e){} }
+  }
+  window.__frontDoor={open:open,close:close,project:openProject};
+
+  /* stop the old welcome popup competing with the front door; the tour stays one click away */
+  try{ localStorage.setItem('portal_tour_seen','1'); }catch(e){}
+  function killWelcome(){ var w=document.querySelector('.tour-welcome'); if(w&&w.parentNode) w.parentNode.removeChild(w); }
+  setTimeout(killWelcome,1700);
+
+  fd.addEventListener('click',function(e){
+    var c=e.target.closest('[data-proj]'); if(c){ openProject(c.dataset.proj); return; }
+    var a=e.target.closest('[data-fd]'); if(!a) return;
+    var act=a.dataset.fd;
+    if(act==='map') close();
+    else if(act==='tour'){ close(); setTimeout(function(){ window.__portalTour&&window.__portalTour.start(); },300); }
+    else if(act==='tools'){ close(); setTimeout(function(){ document.querySelector('#modeTogBtns [data-mode="analysis"]')?.click(); },200); }
+  });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!fd.classList.contains('gone')&&document.activeElement!==qi) close(); });
+
+  /* --- Home button in the portal header --- */
+  var tb=document.getElementById('tourBtn');
+  if(tb){ var hb=document.createElement('button'); hb.type='button'; hb.id='fdHome'; hb.className='rstbtn'; hb.textContent='Home'; hb.title='Back to the portal home page';
+    hb.addEventListener('click',open); tb.parentNode.insertBefore(hb,document.getElementById('resetBtn')); }
+
+  /* --- place search (states, districts, mukims) --- */
+  var qi=document.getElementById('fdQ'), sug=document.getElementById('fdSug'), idx=null, shown=[], on=-1;
+  function buildIndex(){
+    var out=[];
+    try{ (typeof allStates!=='undefined'?allStates:[]).forEach(function(s){ out.push({t:'State',n:s,sub:'',v:s}); }); }catch(e){}
+    try{ (typeof rows!=='undefined'?rows:[]).forEach(function(r){ out.push({t:'District',n:r.name,sub:r.state,v:r.name+' - '+r.state}); }); }catch(e){}
+    try{
+      if(typeof MKDATA!=='undefined'&&MKDATA){
+        var dn={}; (typeof rows!=='undefined'?rows:[]).forEach(function(r){ dn[r.code]=r.name; });
+        Object.keys(MKDATA).forEach(function(n){ var d=dn[MKDATA[n][0]]||''; out.push({t:'Mukim',n:n,sub:d,v:n+(d?' - '+d:'')}); });
+      }
+    }catch(e){}
+    return out;
+  }
+  var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+  function render(q){
+    if(!idx||!idx.length) idx=buildIndex();
+    var ql=q.trim().toLowerCase();
+    if(!ql){ sug.hidden=true; qi.setAttribute('aria-expanded','false'); return; }
+    var ord={State:0,District:1,Mukim:2};
+    shown=idx.map(function(i){ var n=i.n.toLowerCase(); var r=n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1); return {i:i,r:r}; })
+      .filter(function(x){return x.r>=0;})
+      .sort(function(a,b){return a.r-b.r||ord[a.i.t]-ord[b.i.t]||a.i.n.localeCompare(b.i.n);})
+      .slice(0,12).map(function(x){return x.i;});
+    on=shown.length?0:-1;
+    sug.innerHTML=shown.length?shown.map(function(i,k){
+      return '<li role="option" data-k="'+k+'" class="'+(k===0?'on':'')+'"><span>'+esc(i.n)+(i.sub?' <span class="sub">· '+esc(i.sub)+'</span>':'')+'</span><span class="t">'+i.t+'</span></li>';
+    }).join(''):'<li class="none" role="presentation">'+(idx.length?'No matching place':'Still loading place names…')+'</li>';
+    sug.hidden=false; qi.setAttribute('aria-expanded','true');
+  }
+  function setOn(k){ var li=sug.querySelectorAll('li[role="option"]'); if(!li.length) return; on=(k+li.length)%li.length;
+    li.forEach(function(el,j){el.classList.toggle('on',j===on);}); li[on].scrollIntoView({block:'nearest'}); }
+  /* drive the portal's own State / District / Mukim combos so all existing behaviour (zoom, profile, table) runs */
+  function driveCombo(id,label){
+    var inp=document.getElementById(id); if(!inp) return;
+    inp.dispatchEvent(new Event('focus')); inp.value=label; inp.dispatchEvent(new Event('input',{bubbles:true}));
+    inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); inp.blur();
+  }
+  function choose(i){
+    if(!i) return;
+    sug.hidden=true; qi.value='';
+    if(typeof activeProject==='undefined'||!activeProject) openProject('demo'); else { close(); sidebarOpen(); }
+    setTimeout(function(){
+      try{ if(i.t!=='State'&&typeof stateF!=='undefined'&&stateF) driveCombo('stateSel',''); }catch(e){}
+      driveCombo(i.t==='State'?'stateSel':i.t==='District'?'distSel':'mukimSel', i.v);
+    },120);
+  }
+  qi.addEventListener('focus',function(){ idx=buildIndex(); if(qi.value) render(qi.value); });
+  qi.addEventListener('input',function(){ render(qi.value); });
+  qi.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){e.preventDefault(); setOn(on+1);}
+    else if(e.key==='ArrowUp'){e.preventDefault(); setOn(on-1);}
+    else if(e.key==='Enter'){e.preventDefault(); if(on>=0) choose(shown[on]);}
+    else if(e.key==='Escape'){ if(!sug.hidden){ sug.hidden=true; } else close(); }
+  });
+  qi.addEventListener('blur',function(){ setTimeout(function(){ sug.hidden=true; },150); });
+  sug.addEventListener('mousedown',function(e){ var li=e.target.closest('li[data-k]'); if(li){ e.preventDefault(); choose(shown[+li.dataset.k]); } });
+
+  /* --- entry: skip the front door for deep links (#map, #tour=…) --- */
+  if(/(^|[#&])(map|tour)/.test(location.hash)) close(); else open();
+})();
+</script>
+<!-- ===== /FRONT DOOR ===== -->
+
 </body></html>
