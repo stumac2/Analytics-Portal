@@ -9333,4 +9333,190 @@ if(map){
 </script>
 <!-- ===== /FRONT DOOR ===== -->
 
+<!-- ===== BASIC / ADVANCED VIEW ===== -->
+<style id="ux-styles">
+/* toggle + basic-only controls */
+.ux-seg{display:inline-flex;background:var(--bg-2);border-radius:10px;padding:3px;gap:2px}
+.ux-seg button{font:inherit;font-family:var(--display);font-size:14px;font-weight:500;border:none;background:none;color:var(--ink-2);padding:6px 14px;border-radius:8px;cursor:pointer}
+.ux-seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ux-tools{font:inherit;font-family:var(--display);font-size:13px;font-weight:700;border:1px solid var(--accent);color:var(--accent);background:none;border-radius:8px;padding:6px 12px;cursor:pointer;margin-left:6px}
+.ux-tools:hover{background:var(--accent-soft)}
+.ux-find{position:relative;display:flex;align-items:center;gap:6px}
+.ux-find input{font:inherit;font-size:14px;width:300px;max-width:62vw;padding:8px 12px 8px 34px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);outline:none}
+.ux-find input:focus{border-color:var(--accent)}
+.ux-find svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+.ux-find .ux-clr{font:inherit;font-size:13px;border:none;background:none;color:var(--ink-3);cursor:pointer;padding:4px 6px}
+.ux-find .ux-clr:hover{color:var(--ink)}
+.ux-sug{position:absolute;left:0;top:calc(100% + 4px);width:360px;max-width:90vw;background:var(--panel);border:1px solid var(--line);border-radius:10px;list-style:none;margin:0;padding:5px;max-height:300px;overflow-y:auto;box-shadow:0 10px 28px rgba(0,0,0,.12);z-index:50}
+.ux-sug li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13.5px}
+.ux-sug li.on,.ux-sug li:hover{background:var(--accent-soft)}
+.ux-sug .t{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);align-self:center}
+.ux-sug .sub{color:var(--ink-3)}
+.ux-hint{font-size:12.5px;color:var(--ink-3);margin:6px 2px 0}
+.ux-hint button{font:inherit;background:none;border:none;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+/* the original Mode toggle is replaced by Basic / Advanced */
+#modeTog{display:none!important}
+/* ---------- BASIC: hide advanced controls ---------- */
+.ux-basic #regTog,.ux-basic .geo:has(> #regTog){display:none!important}
+.ux-basic #ctlGroup{display:none!important}
+.ux-basic .ux-tools{display:none!important}
+.ux-adv .ux-find,.ux-adv .ux-hint{display:none!important}
+.ux-basic #vScale,.ux-basic #wWrap{display:none!important}
+.ux-basic #statBox{display:none!important}
+.ux-basic #tbl{}
+.ux-basic .card:has(> .tbl-wrap #tbl){display:none!important}
+.ux-basic #myProj{display:none!important}
+.ux-basic #lvTog,.ux-basic .gchdr,.ux-basic .gcells,.ux-basic .gclegend,.ux-basic .lp-add,.ux-basic .cvhead{display:none!important}
+.ux-basic #lpanel .ux-adv-only{display:none!important}
+.ux-basic .cpanel-toggle,.ux-basic .ref-layers{display:none!important}
+/* simple download: summary + table only */
+.ux-basic .dlmenu:not(.wmenu) button[role="menuitem"]:not([data-dl="pdf"]):not([data-dl="tablecsv"]):not([data-dl="demcsv"]):not([data-dl="indcsv"]):not([data-dl="csv"]){display:none!important}
+.ux-basic .dlmenu:not(.wmenu) hr{display:none!important}
+.ux-basic .dlmenu:not(.wmenu)::after{content:"More formats (Excel, shapefile, GeoJSON) in Advanced view";display:block;font-size:11.5px;color:var(--ink-3);padding:8px 12px 4px}
+@media (max-width:700px){.ux-findwrap{flex:1 1 100%}.ux-find{width:100%}.ux-find input{width:100%;max-width:none}}
+</style>
+
+<script id="ux-script">
+(function basicAdvanced(){
+  'use strict';
+  var KEY='portal_ui_mode', app=document.documentElement;
+  var modeTog=document.getElementById('modeTog');
+  var anBtn=document.querySelector('#modeTogBtns [data-mode="analysis"]');
+  var exBtn=document.querySelector('#modeTogBtns [data-mode="explorer"]');
+
+  /* ---- Basic / Advanced toggle, replacing the Mode control ---- */
+  var wrap=document.createElement('div'); wrap.className='geo'; wrap.id='uxTogWrap';
+  wrap.innerHTML='<span class="lbl">View</span><div class="ux-seg" role="group" aria-label="Interface level">'+
+    '<button type="button" data-ux="basic">Basic</button><button type="button" data-ux="advanced">Advanced</button></div>'+
+    '<button type="button" class="ux-tools" id="uxTools" title="Priority mapping, travel time, proximity, gap and hotspot tools">Analysis tools ▾</button>';
+  /* existing "View" label belongs to geography — rename it so the two don't clash */
+  var geoLbl=document.querySelector('.controls .geo:first-child .lbl'); if(geoLbl) geoLbl.textContent='Level';
+  if(modeTog&&modeTog.parentNode) modeTog.parentNode.insertBefore(wrap,modeTog);
+  else document.querySelector('.controls')?.appendChild(wrap);
+
+  /* ---- single place search for Basic ---- */
+  var find=document.createElement('div'); find.className='geo ux-findwrap';
+  find.innerHTML='<div class="ux-find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'+
+    '<input id="uxQ" type="text" autocomplete="off" placeholder="Find a state, district or mukim" aria-label="Find a place" role="combobox" aria-expanded="false" aria-controls="uxSug">'+
+    '<button type="button" class="ux-clr" id="uxClr" hidden>Clear</button><ul class="ux-sug" id="uxSug" role="listbox" hidden></ul></div>';
+  wrap.parentNode.insertBefore(find,wrap.nextSibling);
+
+  /* ---- curated layer list for Basic ---- */
+  var KEEP={
+    'demo-det':['Population','Pop. Density','Pop. Growth','Youth (0-14)','Elderly (65+)','Dependency Ratio','Households','Avg. HH Size','Life Expectancy','Median Income','Absolute Poverty'],
+    'rpi-det':['Composite index','Social domain score','Economic domain score','Physical domain score','Climate domain score',
+               'Flood Susceptibility','Landslide Susceptibility','Current Tree Cover %','Travel Time to Healthcare','Air Quality (NO₂ 2023)']
+  };
+  var RENAME={'Composite index':'Overall resilience','Social domain score':'Social score','Economic domain score':'Economic score',
+              'Physical domain score':'Physical score','Climate domain score':'Climate score'};
+  function tagPanel(){
+    var lp=document.getElementById('lpanel'); if(!lp) return;
+    Object.keys(KEEP).forEach(function(cls){
+      var det=lp.querySelector('details.hdr.'+cls); if(!det) return;
+      det.querySelectorAll('.lrow').forEach(function(r){
+        var l=r.querySelector('.ilabel'); if(!l) return;
+        var t=l.dataset.uxOrig||l.textContent.trim();
+        l.dataset.uxOrig=t;
+        if(KEEP[cls].indexOf(t)<0) r.classList.add('ux-adv-only');
+        if(RENAME[t]) l.dataset.uxBasic=RENAME[t];
+      });
+      /* hide sub-groups that end up empty */
+      det.querySelectorAll('details.dgroup').forEach(function(g){
+        if(!g.querySelector('.lrow:not(.ux-adv-only)')) g.classList.add('ux-adv-only');
+      });
+    });
+  }
+  function applyLabels(basic){
+    document.querySelectorAll('#lpanel .ilabel[data-ux-basic]').forEach(function(l){ l.textContent=basic?l.dataset.uxBasic:l.dataset.uxOrig; });
+  }
+
+  /* ---- mode switching ---- */
+  function anyToolOn(){ return !!(window.ISO_ON||window.BUF_ON||window.GAP_ON||window.HOT_ON||(typeof MCA_ON!=='undefined'&&MCA_ON)); }
+  function setMode(m,silent){
+    var basic=m!=='advanced';
+    if(basic&&anyToolOn()&&exBtn) exBtn.click();      /* close any open analysis tool */
+    app.classList.toggle('ux-basic',basic); app.classList.toggle('ux-adv',!basic);
+    wrap.querySelectorAll('[data-ux]').forEach(function(b){ b.setAttribute('aria-pressed',String((b.dataset.ux==='basic')===basic)); });
+    applyLabels(basic);
+    if(basic){ var li=document.getElementById('layerInfo'); if(li) li.open=false; }
+    try{ localStorage.setItem(KEY,basic?'basic':'advanced'); }catch(e){}
+    if(!silent) setTimeout(function(){ try{ if(typeof map!=='undefined'&&map) map.resize(); }catch(e){} },60);
+  }
+  window.__uxMode=setMode;
+  wrap.addEventListener('click',function(e){
+    var b=e.target.closest('[data-ux]'); if(b){ setMode(b.dataset.ux); return; }
+    if(e.target.closest('#uxTools')&&anBtn) anBtn.click();
+  });
+  /* anything that opens the analysis tools (e.g. the front door button) lifts the user into Advanced */
+  if(anBtn) anBtn.addEventListener('click',function(){ if(app.classList.contains('ux-basic')) setMode('advanced'); });
+
+  /* ---- place search ---- */
+  var qi=document.getElementById('uxQ'), sug=document.getElementById('uxSug'), clr=document.getElementById('uxClr'), idx=[], shown=[], on=-1;
+  function buildIndex(){
+    var out=[];
+    try{ allStates.forEach(function(s){ out.push({t:'State',n:s,sub:'',v:s}); }); }catch(e){}
+    try{ rows.forEach(function(r){ out.push({t:'District',n:r.name,sub:r.state,v:r.name+' - '+r.state}); }); }catch(e){}
+    try{ if(typeof MKDATA!=='undefined'&&MKDATA){ var dn={}; rows.forEach(function(r){dn[r.code]=r.name;});
+      Object.keys(MKDATA).forEach(function(n){ var d=dn[MKDATA[n][0]]||''; out.push({t:'Mukim',n:n,sub:d,v:n+(d?' - '+d:'')}); }); } }catch(e){}
+    return out;
+  }
+  var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+  function render(q){
+    var ql=q.trim().toLowerCase(); if(!ql){ sug.hidden=true; return; }
+    if(!idx.length) idx=buildIndex();
+    var ord={State:0,District:1,Mukim:2};
+    shown=idx.map(function(i){var n=i.n.toLowerCase();return {i:i,r:n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1)};})
+      .filter(function(x){return x.r>=0;}).sort(function(a,b){return a.r-b.r||ord[a.i.t]-ord[b.i.t]||a.i.n.localeCompare(b.i.n);})
+      .slice(0,12).map(function(x){return x.i;});
+    on=shown.length?0:-1;
+    sug.innerHTML=shown.length?shown.map(function(i,k){return '<li role="option" data-k="'+k+'" class="'+(k?'':'on')+'"><span>'+esc(i.n)+(i.sub?' <span class="sub">· '+esc(i.sub)+'</span>':'')+'</span><span class="t">'+i.t+'</span></li>';}).join('')
+      :'<li style="color:var(--ink-3);cursor:default">No matching place</li>';
+    sug.hidden=false; qi.setAttribute('aria-expanded','true');
+  }
+  function drive(id,label){
+    var inp=document.getElementById(id); if(!inp) return;
+    inp.dispatchEvent(new Event('focus')); inp.value=label; inp.dispatchEvent(new Event('input',{bubbles:true}));
+    inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); inp.blur();
+  }
+  function choose(i){
+    if(!i) return; sug.hidden=true;
+    if(typeof activeProject==='undefined'||!activeProject){ var d=document.querySelector('#lpanel .demo-det'); if(d) d.open=true; }
+    setTimeout(function(){
+      try{ if(i.t!=='State'&&stateF) drive('stateSel',''); }catch(e){}
+      drive(i.t==='State'?'stateSel':i.t==='District'?'distSel':'mukimSel',i.v);
+      qi.value=i.n+(i.sub?', '+i.sub:''); clr.hidden=false;
+    },100);
+  }
+  qi.addEventListener('focus',function(){ qi.select(); idx=buildIndex(); });
+  qi.addEventListener('input',function(){ render(qi.value); });
+  qi.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); var li=sug.querySelectorAll('li[data-k]'); if(!li.length) return;
+      on=(on+(e.key==='ArrowDown'?1:-1)+li.length)%li.length; li.forEach(function(x,j){x.classList.toggle('on',j===on);}); li[on].scrollIntoView({block:'nearest'}); }
+    else if(e.key==='Enter'){ e.preventDefault(); if(on>=0) choose(shown[on]); }
+    else if(e.key==='Escape'){ sug.hidden=true; }
+  });
+  qi.addEventListener('blur',function(){ setTimeout(function(){ sug.hidden=true; },150); });
+  sug.addEventListener('mousedown',function(e){ var li=e.target.closest('li[data-k]'); if(li){ e.preventDefault(); choose(shown[+li.dataset.k]); } });
+  clr.addEventListener('click',function(){ document.getElementById('clearSel')?.click(); qi.value=''; clr.hidden=true; });
+  /* keep the Basic search box in step with selections made on the map or in Advanced */
+  setInterval(function(){
+    if(document.activeElement===qi) return;
+    var m=document.getElementById('mukimSel'), d=document.getElementById('distSel'), s=document.getElementById('stateSel');
+    var v=(m&&m.value)||(d&&d.value)||(s&&s.value)||'';
+    v=v.replace(' - ',', ');
+    if(qi.value!==v){ qi.value=v; clr.hidden=!v; }
+  },700);
+
+  /* ---- start ---- */
+  tagPanel();
+  var start='basic';
+  try{ start=localStorage.getItem(KEY)||'basic'; }catch(e){}
+  if(/(^|[#&])advanced/.test(location.hash)) start='advanced';
+  if(/(^|[#&])basic/.test(location.hash)) start='basic';
+  setMode(start,true);
+})();
+</script>
+<!-- ===== /BASIC / ADVANCED VIEW ===== -->
+
 </body></html>
