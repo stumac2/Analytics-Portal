@@ -4032,7 +4032,7 @@ function paint(){
   } else if(blank){
     mt.textContent=activeProject==='rpi'?'Resilient Places Index'
       :activeProject==='demo'?'Demography'
-      :'Analytics Portal';var _ik=null;if(layer&&layer.startsWith('ind_')){var _lk=layer.replace('ind_','');_ik=Object.keys(PROV).find(function(k){return k===_lk})||null;}if(_ik){updateMapSource(_ik);}else{var _ms=document.getElementById('mapSource');if(_ms){if(indKey){updateMapSource(indKey);}else{_ms.innerHTML='Multiple sources · 2020–2024';}}};
+      :'';var _ik=null;if(layer&&layer.startsWith('ind_')){var _lk=layer.replace('ind_','');_ik=Object.keys(PROV).find(function(k){return k===_lk})||null;}if(_ik){updateMapSource(_ik);}else{var _ms=document.getElementById('mapSource');if(_ms){if(indKey){updateMapSource(indKey);}else{_ms.innerHTML=activeProject?'Multiple sources · 2020–2024':'';}}};
     legend.style.display='none';
     if(wWrap) wWrap.style.display='none';
     document.getElementById('statBox').style.display='none';
