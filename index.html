@@ -9692,4 +9692,100 @@ if(map){
 })();
 </script>
 <!-- ===== /FRONT DOOR PROJECT RAIL ===== -->
+<!-- ===== HEX HINT ZOOM BUTTON ===== -->
+<script id="hex-zoom-script">
+(function hexHintZoom(){
+  'use strict';
+  var BB=null;   /* cached district bounding boxes */
+
+  function bboxOf(g){
+    var x0=180,y0=90,x1=-180,y1=-90,found=false;
+    (function walk(a){
+      if(!a) return;
+      if(typeof a[0]==='number'){
+        if(a[0]<x0)x0=a[0]; if(a[0]>x1)x1=a[0];
+        if(a[1]<y0)y0=a[1]; if(a[1]>y1)y1=a[1];
+        found=true; return;
+      }
+      for(var i=0;i<a.length;i++) walk(a[i]);
+    })(g&&g.coordinates);
+    return found?[x0,y0,x1,y1]:null;
+  }
+
+  function districtBoxes(m){
+    if(BB) return BB;
+    try{
+      var d=m.getSource('districts');
+      d=d&&d._data;
+      if(!d||!d.features) return null;
+      BB=[];
+      for(var i=0;i<d.features.length;i++){
+        var b=bboxOf(d.features[i].geometry);
+        if(b) BB.push(b);
+      }
+    }catch(e){ BB=null; }
+    return BB;
+  }
+
+  /* null = the current centre already sits over a district; otherwise [lng,lat] to aim at */
+  function aimAt(m){
+    var boxes=districtBoxes(m); if(!boxes||!boxes.length) return null;
+    var c=m.getCenter(), lng=c.lng, lat=c.lat, best=null, bd=Infinity;
+    for(var i=0;i<boxes.length;i++){
+      var b=boxes[i];
+      if(lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]) return null;
+      var cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
+      var dd=(cx-lng)*(cx-lng)+(cy-lat)*(cy-lat);
+      if(dd<bd){ bd=dd; best=[cx,cy]; }
+    }
+    return best;
+  }
+
+  function start(){
+    if(typeof window.hexHint!=='function'||typeof HEX_RES==='undefined') return false;
+    var _hexHint=window.hexHint;
+    window.hexHint=function(msg,res){
+      _hexHint.apply(this,arguments);
+      if(!msg) return;
+      var el=document.getElementById('hexHint');
+      if(!el||el.style.display==='none'||el.querySelector('button')) return;
+      var R=(res!=null)?HEX_RES[res]:null; if(!R) return;
+      var m=(typeof map!=='undefined')?map:null; if(!m||!m.getZoom) return;
+      var cur=m.getZoom();
+      /* only offer a zoom when zoom is actually what is blocking the draw */
+      if(!(cur<R.minZ||/too many hexes/i.test(msg))) return;
+      var target;
+      try{
+        var b=m.getBounds(), w=b.getWest(), s=b.getSouth(), e=b.getEast(), n=b.getNorth();
+        var est=(e-w)*111.32*Math.cos((s+n)/2*Math.PI/180)*(n-s)*110.57/R.km2;
+        var cap=(typeof HEX_MAXCELLS!=='undefined')?HEX_MAXCELLS:60000;
+        var dz=est>cap?0.5*Math.log(est/cap)/Math.LN2:0;
+        target=Math.max(R.minZ+0.15,cur+dz+0.2);
+      }catch(err){ target=Math.max(R.minZ+0.15,cur+1); }
+      target=Math.min(target,m.getMaxZoom?m.getMaxZoom():20);
+      if(!(target>cur+0.05)) return;
+      var btn=document.createElement('button');
+      btn.type='button';
+      btn.id='hexZoomFit';
+      btn.textContent='Zoom in';
+      btn.title='Zoom to the closest level where this hex size will draw';
+      btn.addEventListener('click',function(ev){
+        ev.stopPropagation();
+        /* zooming on an empty sea centre lands on no data - aim at the nearest district */
+        var opts={zoom:target,duration:800};
+        var aim=aimAt(m);
+        if(aim) opts.center=aim;
+        m.easeTo(opts);
+      });
+      el.appendChild(document.createTextNode(' '));
+      el.appendChild(btn);
+    };
+    return true;
+  }
+
+  var n=0;
+  (function go(){ if(start()||++n>40) return; setTimeout(go,250); })();
+})();
+</script>
+<!-- ===== /HEX HINT ZOOM BUTTON ===== -->
 </body></html>
