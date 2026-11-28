@@ -10267,7 +10267,15 @@ if(map){
     {key:'water',title:'Surface water (JRC)',tiles:'tiles/water/{z}/{x}/{y}.png',
      minZoom:4,maxZoom:9,min:0,max:100,unit:'%',
      palette:['#deebf7','#9ecae1','#4292c6','#08519c','#08306b'],
-     attribution:'JRC Global Surface Water · via Google Earth Engine'}
+     attribution:'JRC Global Surface Water · via Google Earth Engine'},
+    {key:'ndvi',title:'NDVI (vegetation)',tiles:'tiles/ndvi/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:0.1,max:0.85,unit:'',
+     palette:['#e0dd9e','#addd8e','#41ab5d','#238443','#005a32'],
+     attribution:'Sentinel-2 2023 · via Google Earth Engine'},
+    {key:'no2',title:'Air quality (NO₂)',tiles:'tiles/no2/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:'Low',max:'High',unit:'',
+     palette:['#2b83ba','#abdda4','#ffffbf','#fdae61','#d7191c'],
+     attribution:'Sentinel-5P NO₂ 2023 · via Google Earth Engine'}
   ];
   if(typeof map==='undefined'||!map) return;
   var host=document.getElementById('mapHost')||document.getElementById('mlMap')?.parentElement;
