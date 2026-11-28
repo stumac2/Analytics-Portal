@@ -10526,13 +10526,13 @@ if(map){
 
 <!-- ===== PROJECT INTRO ===== -->
 <style>
-#projIntro{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--panel);overflow:auto;padding:28px 24px 32px}
+#projIntro{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;background:var(--panel);overflow:auto;padding:30px 44px 36px}
 #projIntro.on{display:flex}
-#projIntro .pi-wrap{width:100%;max-width:580px;margin:auto 0}
+#projIntro .pi-wrap{width:100%;max-width:none;margin:0}
 #projIntro .pi-kind{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:12px}
 #projIntro .pi-kind .pi-dot{width:9px;height:9px;border-radius:50%;background:var(--pi-c,#888)}
 #projIntro h2{font-family:var(--display);font-size:26px;line-height:1.15;margin:0 0 10px;color:var(--ink)}
-#projIntro .pi-desc{font-size:14.5px;line-height:1.55;color:var(--ink-2);margin:0 0 20px}
+#projIntro .pi-desc{font-size:15px;line-height:1.6;color:var(--ink-2);margin:0 0 22px;max-width:900px}
 #projIntro .pi-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
 #projIntro .pi-col{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel);font:inherit;text-align:left;width:100%;cursor:pointer;transition:border-color .14s,box-shadow .14s,transform .14s}
 #projIntro .pi-col:hover{border-color:var(--pi-c,#4b6bff);box-shadow:0 3px 14px rgba(0,0,0,.08);transform:translateY(-1px)}
@@ -10612,7 +10612,6 @@ if(map){
     var m=META[key]; el.style.setProperty('--pi-c',colorOf(key));
     el.innerHTML='<div class="pi-wrap">'+
       '<span class="pi-kind"><span class="pi-dot"></span>'+esc(m.kind)+'</span>'+
-      '<h2>'+esc(m.t)+'</h2>'+
       '<p class="pi-desc">'+esc(m.d)+'</p>'+
       '<div class="pi-split">'+
         '<button type="button" class="pi-col" data-pi="maps"><div class="pi-h">'+MAPICO+'Maps<span class="pi-arr">→</span></div><p>Tick a layer in the panel on the left to colour the map by that indicator.</p></button>'+
@@ -10642,7 +10641,25 @@ if(map){
         }catch(e2){}
         hide();
       } else if(a==='charts'){
-        var q=el.querySelector('#piQ'); if(q){ try{ q.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e3){} setTimeout(function(){ q.focus(); },60); }
+        /* take the user to the project's chart / data view */
+        function okv(e){ return e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>2; }
+        try{ var ap=(typeof activeProject!=='undefined')?activeProject:null;
+          var cls={demo:'demo-det',sat:'sat-det',rpi:'rpi-det',cfc:'cfc-det',hazard:'hazard-det',heritage:'heritage-det'}[ap];
+          var det=cls?document.querySelector('#lpanel details.hdr.'+cls):null;
+          var hasData=['#detail','#demoDetail','#statBox'].some(function(s){return okv(document.querySelector(s));});
+          if(det){ if(!det.open) det.open=true;
+            if(!hasData){ var cell=det.querySelector('.lrow .gc.ok'); if(cell) cell.click(); }
+          }
+        }catch(e4){}
+        hide();
+        setTimeout(function(){
+          try{
+            var t=['#detail','#demoDetail','#statBox'].map(function(s){return document.querySelector(s);}).filter(okv)[0];
+            if(!t){ var tb=document.getElementById('tbl'); if(tb&&okv(tb)) t=tb.closest('.card')||tb; }
+            if(!t){ var li=document.getElementById('layerInfo'); if(okv(li)) t=li; }
+            if(t&&t.scrollIntoView) t.scrollIntoView({behavior:'smooth',block:'start'});
+          }catch(e5){}
+        },340);
       } else if(a==='go'){ hide(); }
     });
     return true;
