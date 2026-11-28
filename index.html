@@ -10209,4 +10209,272 @@ if(map){
 })();
 </script>
 <!-- ===== /HERITAGE ATLAS ===== -->
+<!-- ===== GEE RASTER IMAGERY LAYERS (beta) ===== -->
+<style id="gr-styles">
+.gr-btn{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;
+  font:inherit;font-family:var(--display,sans-serif);font-size:13px;font-weight:700;
+  background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#ddd);
+  border-radius:9px;padding:7px 13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);display:flex;align-items:center;gap:7px}
+.gr-btn:hover{border-color:var(--accent,#06c)}
+.gr-btn .dot{width:8px;height:8px;border-radius:50%;background:var(--accent,#06c);opacity:.0}
+.gr-btn.on .dot{opacity:1}
+.gr-panel{position:absolute;top:46px;left:50%;transform:translateX(-50%);z-index:7;width:300px;max-width:88vw;
+  background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#ddd);border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px 14px;display:none}
+.gr-panel.open{display:block}
+.gr-panel h4{margin:0 0 2px;font-family:var(--display,sans-serif);font-size:14px}
+.gr-panel .sub{margin:0 0 10px;font-size:11.5px;color:var(--ink-3,#888)}
+.gr-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line,#eee)}
+.gr-row:first-of-type{border-top:none}
+.gr-sw{position:relative;width:34px;height:19px;border-radius:19px;background:var(--line,#ccc);cursor:pointer;flex-shrink:0;transition:background .15s}
+.gr-sw::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.gr-sw.on{background:var(--accent,#06c)}.gr-sw.on::after{left:17px}
+.gr-info{flex:1;min-width:0}
+.gr-info .t{font-size:13px;font-weight:600;line-height:1.2}
+.gr-info .leg{display:flex;align-items:center;gap:6px;margin-top:4px}
+.gr-info .bar{height:8px;flex:1;border-radius:3px}
+.gr-info .mm{font-size:10px;color:var(--ink-3,#888);white-space:nowrap}
+.gr-op{display:flex;align-items:center;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line,#eee);font-size:11.5px;color:var(--ink-3,#888)}
+.gr-op input{flex:1}
+.gr-note{margin-top:9px;font-size:11px;color:var(--ink-3,#888);line-height:1.4}
+</style>
+<script id="gr-script">
+(function geeRaster(){
+  'use strict';
+  /* Config — one entry per exported GEE layer. tiles path is relative to this page.
+     Each is an RGBA XYZ pyramid pre-coloured to match the portal legend. */
+  var GEE_RASTER=[
+    {key:'lst',title:'Land surface temperature',tiles:'tiles/lst/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:24,max:40,unit:'°C',
+     palette:['#313695','#74add1','#fee090','#f46d43','#a50026'],
+     attribution:'Landsat 8/9 LST 2023-24 · via Google Earth Engine'},
+    {key:'treecover',title:'Tree cover (Hansen)',tiles:'tiles/treecover/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:0,max:100,unit:'%',
+     palette:['#d4f5ea','#6cd9b7','#00C08B','#007454','#004f3a'],
+     attribution:'Hansen/UMD/Google/USGS/NASA · via Google Earth Engine'},
+    {key:'elevation',title:'Elevation',tiles:'tiles/elevation/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:0,max:2200,unit:'m',
+     palette:['#2b7d2b','#e3d26b','#b88a3e','#efefef'],
+     attribution:'SRTM elevation · via Google Earth Engine'},
+    {key:'slope',title:'Slope',tiles:'tiles/slope/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:0,max:40,unit:'°',
+     palette:['#f7f7f7','#fdae61','#d73027','#7f0000'],
+     attribution:'SRTM slope · via Google Earth Engine'},
+    {key:'nightlights',title:'Nightlights (VIIRS)',tiles:'tiles/nightlights/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:0,max:40,unit:' nW',
+     palette:['#3b0f70','#8c2981','#de4968','#fe9f6d','#fcfdbf'],
+     attribution:'VIIRS DNB 2023 · via Google Earth Engine'},
+    {key:'water',title:'Surface water (JRC)',tiles:'tiles/water/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:0,max:100,unit:'%',
+     palette:['#deebf7','#9ecae1','#4292c6','#08519c','#08306b'],
+     attribution:'JRC Global Surface Water · via Google Earth Engine'},
+    {key:'ndvi',title:'NDVI (vegetation)',tiles:'tiles/ndvi/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:0.1,max:0.85,unit:'',
+     palette:['#e0dd9e','#addd8e','#41ab5d','#238443','#005a32'],
+     attribution:'Sentinel-2 2023 · via Google Earth Engine'},
+    {key:'no2',title:'Air quality (NO₂)',tiles:'tiles/no2/{z}/{x}/{y}.png',
+     minZoom:4,maxZoom:9,min:'Low',max:'High',unit:'',
+     palette:['#2b83ba','#abdda4','#ffffbf','#fdae61','#d7191c'],
+     attribution:'Sentinel-5P NO₂ 2023 · via Google Earth Engine'}
+  ];
+  if(typeof map==='undefined'||!map) return;
+  var host=document.getElementById('mapHost')||document.getElementById('mlMap')?.parentElement;
+  if(!host) return;
+  var opacity=0.85;
+
+  var btn=document.createElement('button');
+  btn.type='button'; btn.className='gr-btn'; btn.innerHTML='<span class="dot"></span>Satellite imagery';
+  var panel=document.createElement('div'); panel.className='gr-panel';
+  panel.innerHTML='<h4>Satellite imagery layers</h4><p class="sub">Continuous GEE rasters, drawn over the map. Pick a basemap (Satellite/Roads) underneath.</p>'+
+    '<div id="grRows"></div>'+
+    '<div class="gr-op"><span>Opacity</span><input id="grOp" type="range" min="0.2" max="1" step="0.05" value="0.85"></div>'+
+    '<p class="gr-note">More layers appear here as each GEE export is tiled.</p>';
+  host.appendChild(btn); host.appendChild(panel);
+
+  function grad(pal){ return 'linear-gradient(90deg,'+pal.join(',')+')'; }
+  var rows=panel.querySelector('#grRows');
+  GEE_RASTER.forEach(function(L){
+    var row=document.createElement('div'); row.className='gr-row';
+    row.innerHTML='<div class="gr-sw" data-k="'+L.key+'"></div>'+
+      '<div class="gr-info"><div class="t">'+L.title+'</div>'+
+      '<div class="leg"><span class="mm">'+L.min+'</span><span class="bar" style="background:'+grad(L.palette)+'"></span><span class="mm">'+L.max+(L.unit||'')+'</span></div></div>';
+    rows.appendChild(row);
+  });
+
+  function srcId(k){return 'grsrc-'+k;} function layId(k){return 'grlay-'+k;}
+  function firstFill(){ var ls=map.getStyle().layers; for(var i=0;i<ls.length;i++){ if(ls[i].type==='fill'||ls[i].type==='line') return ls[i].id; } return undefined; }
+  function show(L){
+    if(!map.getSource(srcId(L.key))){
+      map.addSource(srcId(L.key),{type:'raster',tiles:[location.href.replace(/[^/]*(?:\?.*)?(?:#.*)?$/,'')+L.tiles],
+        tileSize:256,minzoom:L.minZoom,maxzoom:L.maxZoom,attribution:L.attribution});
+    }
+    if(!map.getLayer(layId(L.key))){
+      map.addLayer({id:layId(L.key),type:'raster',source:srcId(L.key),
+        paint:{'raster-opacity':opacity,'raster-resampling':'nearest'}},firstFill());
+    }
+    map.setLayoutProperty(layId(L.key),'visibility','visible');
+  }
+  function hide(L){ if(map.getLayer(layId(L.key))) map.setLayoutProperty(layId(L.key),'visibility','none'); }
+  function anyOn(){ return GEE_RASTER.some(function(L){var l=map.getLayer(layId(L.key)); return l&&map.getLayoutProperty(layId(L.key),'visibility')!=='none';}); }
+
+  btn.addEventListener('click',function(){ panel.classList.toggle('open'); });
+  rows.addEventListener('click',function(e){
+    var sw=e.target.closest('.gr-sw'); if(!sw) return;
+    var L=GEE_RASTER.filter(function(x){return x.key===sw.dataset.k;})[0]; if(!L) return;
+    var on=!sw.classList.contains('on'); sw.classList.toggle('on',on);
+    if(on){ show(L); if(!map.getLayer('basemap')) document.querySelector('.basemap-sw [data-bm="satellite"]')?.click(); }
+    else hide(L);
+    btn.classList.toggle('on',anyOn());
+  });
+  panel.querySelector('#grOp').addEventListener('input',function(e){
+    opacity=parseFloat(e.target.value);
+    GEE_RASTER.forEach(function(L){ if(map.getLayer(layId(L.key))) map.setPaintProperty(layId(L.key),'raster-opacity',opacity); });
+  });
+  window.__geeRaster={show:show,hide:hide,config:GEE_RASTER};
+})();
+</script>
+<!-- ===== /GEE RASTER IMAGERY LAYERS ===== -->
+
+<!-- ===== SATELLITE LAYERS PROJECT (beta) ===== -->
+<script id="sat-project-script">
+(function satelliteProject(){
+  'use strict';
+  var KEY='sat', TITLE='Satellite Layers', COL='#0891b2';
+  var OTHERS='.demo-det,.rpi-det,.lst-det,.cfc-det,.hazard-det,.heritage-det';
+  var BLURB='Earth-observation layers for the whole country — climate, vegetation, terrain, nightlights and accessibility, from satellite and model data. Select a layer to map it.';
+  var GROUPS=[
+    {name:'Climate & Environment', dot:'var(--heat)', rows:[
+      ['hx_flood_susceptibility','Flood Susceptibility','Modelled flood susceptibility from terrain and hydrology'],
+      ['hx_flood_event_count','Flood Event Count','Number of flood events detected from satellite'],
+      ['hx_mean_flood_duration_days','Mean Flood Duration','Average flood inundation duration in days'],
+      ['hx_landslide_susceptibility','Landslide Susceptibility','Modelled landslide risk from slope, geology and rainfall'],
+      ['hx_annual_precip_mm','Annual Precipitation','Mean annual precipitation (CHIRPS)'],
+      ['hx_precip_stddev_mm','Precipitation Variability','Standard deviation of annual rainfall'],
+      ['hx_wettest_month_mm','Wettest Month Rainfall','Rainfall in the wettest month'],
+      ['hx_compound_desert','Compound Desert Index','Combined heat, aridity and vegetation loss'],
+      ['hx_burn_count_2020_2023','Fire/Burn Count 2020-2023','Active fire detections from MODIS/VIIRS']
+    ]},
+    {name:'Land Cover & Vegetation', dot:'var(--g4)', rows:[
+      ['hx_ndvi','NDVI Vegetation Index','Sentinel-2 vegetation health and density'],
+      ['hx_tree_cover_pct','Current Tree Cover %','Hansen forest data adjusted for loss through 2023'],
+      ['hx_treecover2000','Tree Cover 2000 (Baseline)','Original tree canopy cover in 2000'],
+      ['hx_land_cover_class','Land Cover Class','ESA WorldCover 10m classification'],
+      ['hx_blue_green_ratio','Blue-Green Space Ratio','Ratio of natural to total land cover'],
+      ['hx_built_surface','Built-up Surface','Fraction of impervious built-up surface (GHSL)'],
+      ['hx_settlement_type','Settlement Type','Urban-rural classification (GHSL SMOD)'],
+      ['hx_human_modification_index','Human Modification Index','Cumulative human pressure on land (gHM)']
+    ]},
+    {name:'Terrain & Water', dot:'var(--v5)', rows:[
+      ['hx_elevation','Elevation','Mean elevation (SRTM 30m)'],
+      ['hx_slope','Slope','Mean terrain slope in degrees'],
+      ['hx_lecz_below_10m','Low-Elevation Coastal Zone','Fraction below 10m elevation'],
+      ['hx_jrc_occurrence','Surface Water Occurrence','Fraction of time water detected (JRC 1984-2021)'],
+      ['hx_jrc_seasonality','Surface Water Seasonality','Months per year with surface water']
+    ]},
+    {name:'Nightlights & Economy', dot:'var(--o3)', rows:[
+      ['hx_nightlight_poverty_proxy','Nightlight Poverty Proxy','Inverse nightlight as deprivation indicator'],
+      ['hx_avg_rad_2014','Nightlight Radiance 2014','VIIRS baseline radiance'],
+      ['hx_avg_rad_2023','Nightlight Radiance 2023','VIIRS current radiance'],
+      ['hx_nightlight_growth_2014_2023','Nightlight Growth 2014-2023','Change in nightlight radiance'],
+      ['hx_informal_economy_proxy','Informal Economy Proxy','Gap between nightlight-predicted and official output']
+    ]},
+    {name:'Accessibility & Population', dot:'var(--b3)', rows:[
+      ['hx_travel_time_to_city_min','Travel Time to City','Minutes to nearest city of 50k+ (Oxford/MAP)'],
+      ['hx_travel_time_to_healthcare_min','Travel Time to Healthcare','Minutes to nearest health facility'],
+      ['hx_rural_isolation_index','Rural Isolation Index','Composite remoteness measure'],
+      ['hx_pop_change_2000_2020','Population Change 2000-2020','Percentage population change (WorldPop)'],
+      ['hx_worldpop_2020','WorldPop Population 2020','Gridded population estimate'],
+      ['hx_mean_NO2_2023','Air Quality (NO₂ 2023)','Tropospheric NO₂ from Sentinel-5P']
+    ]}
+  ];
+
+  function buildSection(){
+    var lp=document.getElementById('lpanel');
+    if(!lp||typeof lrowHtml!=='function'||!lp.querySelector('.rpi-det')) return false;
+    if(lp.querySelector('.sat-det')) return true;
+    /* pull the five "(satellite)" groups out of the RPI panel */
+    lp.querySelectorAll('.rpi-det details.dgroup').forEach(function(g){
+      var s=g.querySelector('summary'); if(s && /\(satellite\)/i.test(s.textContent)) g.remove();
+    });
+    var inner=GROUPS.map(function(G){
+      var rows=G.rows.map(function(L){
+        return lrowHtml({label:L[1],title:L[2],proj:KEY,src:{hex:{t:'hex',k:L[0],agg:false},mukim:null,district:null,state:null}});
+      }).join('');
+      return '<details class="dgroup"><summary><span class="dot" style="background:'+G.dot+'"></span>'+G.name+'<span class="chev">▶</span></summary><div class="sublist">'+rows+'</div></details>';
+    }).join('');
+    var det=document.createElement('details'); det.className='hdr sat-det';
+    det.innerHTML='<summary><span class="dot" style="background:'+COL+'"></span>'+TITLE+'<span class="chev">▶</span></summary><div class="sublist">'+inner+'</div>';
+    var rpi=lp.querySelector('.rpi-det');
+    if(rpi&&rpi.nextSibling) lp.insertBefore(det,rpi.nextSibling);
+    else { var legend=lp.querySelector('.gclegend'); if(legend) lp.insertBefore(det,legend); else lp.appendChild(det); }
+    det.addEventListener('toggle',function(){
+      if(!det.open) return;
+      lp.querySelectorAll(OTHERS).forEach(function(o){ if(o.open) o.removeAttribute('open'); });
+      try{ switchProject(KEY); }catch(e){}
+      try{ if(typeof setGeoOpen==='function') setGeoOpen(true); }catch(e){}
+    });
+    lp.querySelectorAll(OTHERS).forEach(function(o){
+      o.addEventListener('toggle',function(){ if(o.open&&det.open) det.removeAttribute('open'); });
+    });
+    return true;
+  }
+
+  var _switch=window.switchProject;
+  if(typeof _switch==='function') window.switchProject=function(proj){
+    if(proj!==KEY) return _switch.apply(this,arguments);
+    _switch.call(this,null);
+    try{ activeProject=KEY; }catch(e){}
+    document.querySelectorAll('.lp details.hdr').forEach(function(d){ d.classList.remove('active-project'); });
+    var det=document.querySelector('.lp .sat-det'); if(det) det.classList.add('active-project');
+    var mt=document.getElementById('mapTitle'); if(mt) mt.textContent=TITLE;
+    var host=document.getElementById('mapHost');
+    var svg=host&&host.querySelector('svg'); if(svg) svg.style.opacity='0.15';
+    var ph=document.getElementById('lstPlaceholder');
+    if(!ph&&host){ ph=document.createElement('div'); ph.id='lstPlaceholder'; ph.className='lst-placeholder'; host.appendChild(ph); }
+    if(ph){ ph.innerHTML='<div class="lst-ph-inner"><h3>'+TITLE+'</h3><p>'+BLURB+'</p><p class="lst-ph-note">Tick the HEX cell beside a layer to map it.</p></div>'; ph.style.display=''; }
+    try{ renderProjectLayerInfo(KEY); }catch(e){}
+    if(typeof cpPopulateLayers==='function') try{ cpPopulateLayers(); }catch(e){}
+  };
+
+  var _mark=window.markActiveProject;
+  if(typeof _mark==='function') window.markActiveProject=function(proj){
+    _mark.apply(this,arguments);
+    if(proj===KEY){
+      document.querySelectorAll('.lp details.hdr').forEach(function(d){ d.classList.remove('active-project'); });
+      var el=document.querySelector('.lp .sat-det'); if(el) el.classList.add('active-project');
+    }
+  };
+
+  var _info=window.renderProjectLayerInfo;
+  if(typeof _info==='function') window.renderProjectLayerInfo=function(proj){
+    if(proj!==KEY) return _info.apply(this,arguments);
+    var box=document.getElementById('layerInfo'); if(!box) return;
+    var wasOpen=box.open, name=TITLE, lede=BLURB, g=null;
+    try{ g=GUIDE[(window.HEX&&HEX.key)||'']; }catch(e){}
+    if(g){ name=g.name; lede=g.lede+(g.ask?'<br><b>Questions:</b> '+g.ask.join(' '):''); }
+    box.innerHTML='<summary><span class="chev">▶</span>About this layer: <span class="li-name">'+name+'</span></summary><p class="li-lede">'+lede+'</p>';
+    box.style.display=''; box.open=box.dataset.init?wasOpen:false; box.dataset.init='1';
+  };
+
+  function addCard(){
+    var grid=document.getElementById('fdProjects'); if(!grid) return false;
+    if(grid.querySelector('[data-proj="sat"]')) return true;
+    var b=document.createElement('button'); b.type='button'; b.className='fd-card'; b.setAttribute('data-proj',KEY);
+    b.style.setProperty('--c',COL);
+    b.innerHTML='<span class="fd-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5 12 4l8.5 8.5"/><circle cx="12" cy="13.5" r="3"/><path d="M12 16.5V21"/></svg></span>'+
+      '<h3>'+TITLE+'</h3><p>Earth-observation layers: climate, vegetation, terrain, nightlights and accessibility from satellite and model data.</p>'+
+      '<span class="fd-meta"><span class="fd-tag live">Live</span><span>Sentinel · VIIRS · SRTM · GHSL</span></span><span class="fd-go">Explore →</span>';
+    b.addEventListener('click',function(e){ e.stopPropagation();
+      var skip=document.querySelector('.fd-skip'); if(skip) skip.click();
+      setTimeout(function(){ var det=document.querySelector('#lpanel .sat-det'); if(det&&!det.open) det.open=true; },260);
+    });
+    grid.appendChild(b); return true;
+  }
+
+  var tries=0;
+  (function go(){ var a=buildSection(), b=addCard(); if((a&&b)||++tries>40) return; setTimeout(go,250); })();
+})();
+</script>
+<!-- ===== /SATELLITE LAYERS PROJECT ===== -->
+
 </body></html>
