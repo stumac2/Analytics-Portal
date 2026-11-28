@@ -10029,4 +10029,172 @@ if(map){
 })();
 </script>
 <!-- ===== /GUIDED TOUR V2 ===== -->
+<!-- ===== HERITAGE ATLAS ===== -->
+<style id="heritage-styles">
+.her-row{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--ink-2,#555)}
+.her-row:hover{background:var(--accent-soft,#eef)}
+.her-row.on{background:var(--accent-soft,#eef);color:var(--ink,#111);font-weight:600}
+.her-sw{width:11px;height:11px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(0,0,0,.25)}
+.her-n{margin-left:auto;font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--ink-3,#999)}
+.her-note{font-size:11.5px;line-height:1.5;color:var(--ink-3,#999);padding:8px 10px 2px}
+.her-pop{font-family:var(--body,system-ui);font-size:12.5px;line-height:1.5;max-width:230px}
+.her-pop b{display:block;font-size:13px;color:var(--ink,#111);margin-bottom:3px}
+.her-pop .t{color:var(--ink-3,#999);text-transform:uppercase;letter-spacing:.04em;font-size:10.5px}
+.her-pop .warn{color:var(--partial,#a16207);font-style:italic}</style>
+<script id="heritage-script">
+(function heritageAtlas(){
+  'use strict';
+  var KEY='heritage', TITLE='Heritage Atlas', COL='#9a3412';
+  var OTHERS='.demo-det,.rpi-det,.lst-det,.cfc-det,.hazard-det';
+  var TYPES={BANG:['Buildings','#b45309'],ARKE:['Archaeological sites','#7c2d12'],
+             SEMU:['Natural heritage sites','#15803d'],MONU:['Monuments','#6d28d9']};
+  var P=[[100.33909,5.41962,"BANG","Gereja St. George No. 1","2007",0],[101.6804,3.14295,"BANG","Bangunan Carcosa Taman Tasik Perdana","2007",1],[101.69426,3.15342,"BANG","Bangunan Dewan Bandaraya","2007",0],[101.67909,3.15005,"BANG","Bangunan Parlimen","2007",0],[101.69394,3.14078,"BANG","Bangunan Ibu Stesen Keretapi","2007",0],[101.69486,3.14823,"BANG","Bangunan Sultan Abdul Samad (Mahkamah Agong)","2007",0],[101.69797,3.13913,"BANG","Dewan Perhimpunan Cina Kuala Lumpur dan Selangor 1,","2007",0],[101.69589,3.13253,"BANG","Istana Negara","2007",0],[101.69179,3.14205,"BANG","Masjid Negara dan Makam Pahlawan","2007",0],[101.69364,3.14877,"BANG","Tapak Tiang Bendera Malaya Dinaikkan Buat Pertama Kali ...","2007",0],[101.68379,3.14887,"BANG","Tugu Negara","2007",0],[114.90412,4.08681,"SEMU","Taman Negara Mulu","2007",0],[116.67684,6.24707,"SEMU","Taman Negara Kinabalu","2007",0],[100.93813,4.77497,"BANG","Bangunan Big School Maktab Melayu Kuala Kangsar (MCKK),","2009",0],[101.52462,3.68194,"BANG","Bangunan Suluh Budiman","2009",0],[100.74528,4.86058,"BANG","Muzium Perak","2009",0],[101.69568,3.14893,"BANG","Bangunan Masjid Jamek","2009",0],[101.70077,3.13927,"BANG","Stadium Merdeka","2009",0],[101.44919,3.04128,"BANG","Bangunan Sultan Suleiman (Galeri Diraja Sultan Abdul Aziz)","2009",0],[102.15886,2.70179,"BANG","Istana Sri Menanti 71550 Seri Menanti","2009",0],[102.24897,2.1938,"BANG","Bangunan Stadhuys","2009",0],[102.24945,2.19434,"BANG","Gereja Christ","2009",0],[102.24739,2.19939,"BANG","Masjid Kampong Hulu","2009",0],[102.24746,2.19673,"BANG","Masjid Kampung Keling No. 17,","2009",0],[100.97003,5.12635,"ARKE","Gua Gunung Runtuh Bukit Kepala Gajah","2009",0],[100.96671,5.05645,"ARKE","Kota Tampan Lenggong","2009",1],[102.23712,6.13153,"BANG","Istana Jahar Kota Bharu","2012",0],[100.74426,4.85823,"BANG","Gereja All Saint","2012",0],[100.95576,4.76024,"BANG","Istana Kenangan Bukit Chandan","2012",0],[100.95087,4.76416,"BANG","Masjid Ubudiah Bukit Chandan","2012",0],[101.01938,4.02519,"BANG","Menara Condong Teluk Intan","2012",0],[100.7473,4.86017,"BANG","Penjara Taiping","2012",0],[101.69272,3.14752,"BANG","Bangunan Pejabat Pengawal Pos Wilayah Persekutuan (Pust...","2012",0],[101.70011,3.15056,"BANG","Bangunan Sekolah Menengah St. John","2012",0],[101.69347,3.15034,"BANG","Gereja St. Mary","2012",0],[101.37544,3.02607,"BANG","Masjid Diraja Sultan Suleiman","2012",0],[102.25024,2.19188,"MONU","Kota Santiago","2012",0],[100.4518,5.69615,"ARKE","Tapak Arkeologi Sungai Batu","2012",0],[102.24962,2.19266,"ARKE","Runtuhan Gereja St. Paul Banda Hilir","2012",0],[101.54522,5.75137,"SEMU","Taman Diraja Belum Grik","2012",0],[101.68482,3.14379,"SEMU","Taman Tasik Perdana","2012",0],[102.61753,2.37347,"SEMU","Taman Negara Gunung Ledang Asahan/Tangkak","2012",0],[103.5098,1.26781,"SEMU","Taman Negara Tanjung Piai Pontian","2012",0],[100.74381,4.85378,"BANG","Bangunan Pejabat Daerah dan Tanah Larut","2015",0],[101.68738,3.1371,"BANG","Muzium Negara","2015",1],[100.65443,4.91377,"ARKE","Pulau Kalumpang Kuala Selinsing","2015",1],[100.98078,5.14855,"ARKE","Gua Harimau Lenggong","2015",0],[102.01504,2.44993,"ARKE","Tapak Megalitik Pengkalan Kempas Kuala Pilah","2015",0],[104.0175,1.58048,"ARKE","Kota Johor Lama Kota Tinggi","2015",1]];
+  var filter=null, added=false;
+
+  function fc(){
+    return {type:'FeatureCollection',features:P.filter(function(p){ return !filter||p[2]===filter; })
+      .map(function(p){ return {type:'Feature',geometry:{type:'Point',coordinates:[p[0],p[1]]},
+        properties:{t:p[2],n:p[3],y:p[4],v:p[5],c:(TYPES[p[2]]||['','#777'])[1]}}; })};
+  }
+  function ensure(){
+    if(!window.map||!map.isStyleLoaded||!map.isStyleLoaded()) return false;
+    if(!map.getSource('heritage-pts')) map.addSource('heritage-pts',{type:'geojson',data:fc()});
+    if(!map.getLayer('heritage-halo')) map.addLayer({id:'heritage-halo',type:'circle',source:'heritage-pts',
+      filter:['==',['get','v'],1],
+      paint:{'circle-radius':9,'circle-color':'rgba(0,0,0,0)','circle-stroke-width':1.4,
+             'circle-stroke-color':'#a16207','circle-stroke-opacity':0.9}});
+    if(!map.getLayer('heritage-circles')) map.addLayer({id:'heritage-circles',type:'circle',source:'heritage-pts',
+      paint:{'circle-radius':['interpolate',['linear'],['zoom'],5,4,10,7,14,10],
+             'circle-color':['get','c'],'circle-stroke-width':1.2,'circle-stroke-color':'#fff','circle-opacity':0.92}});
+    added=true;
+    return true;
+  }
+  function refresh(){ var s=map.getSource('heritage-pts'); if(s) s.setData(fc()); }
+  function setVis(on){
+    ['heritage-circles','heritage-halo'].forEach(function(id){
+      try{ if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',on?'visible':'none'); }catch(e){}
+    });
+  }
+
+  function rowsHtml(){
+    var h='';
+    h+='<div class="her-row on" data-her="">'+
+       '<span class="her-sw" style="background:linear-gradient(135deg,#b45309,#15803d)"></span>All gazetted sites'+
+       '<span class="her-n">'+P.length+'</span></div>';
+    Object.keys(TYPES).forEach(function(k){
+      var n=P.filter(function(p){return p[2]===k;}).length; if(!n) return;
+      h+='<div class="her-row" data-her="'+k+'"><span class="her-sw" style="background:'+TYPES[k][1]+'"></span>'+
+         TYPES[k][0]+'<span class="her-n">'+n+'</span></div>';
+    });
+    var nv=P.filter(function(p){return p[5];}).length;
+    h+='<p class="her-note">National Heritage declarations 2007-2015, scraped from Jabatan Warisan Negara. '+
+       P.length+' of 67 placed; '+nv+' ringed amber are approximate. Not the full 338-site gazetted register.</p>';
+    return h;
+  }
+
+  function build(){
+    var lp=document.getElementById('lpanel');
+    if(!lp||!lp.querySelector('.hazard-det')) return false;
+    if(lp.querySelector('.heritage-det')) return true;
+    var det=document.createElement('details');
+    det.className='hdr heritage-det';
+    det.innerHTML='<summary><span class="dot" style="background:'+COL+'"></span>'+TITLE+
+                  '<span class="chev">\u25b6</span></summary><div class="sublist">'+rowsHtml()+'</div>';
+    var legend=lp.querySelector('.gclegend');
+    if(legend) lp.insertBefore(det,legend); else lp.appendChild(det);
+    det.addEventListener('click',function(e){
+      var r=e.target.closest('[data-her]'); if(!r) return;
+      det.querySelectorAll('.her-row').forEach(function(x){ x.classList.remove('on'); });
+      r.classList.add('on');
+      filter=r.getAttribute('data-her')||null;
+      if(added) refresh();
+    });
+    det.addEventListener('toggle',function(){
+      if(!det.open){ setVis(false); return; }
+      lp.querySelectorAll(OTHERS).forEach(function(o){ if(o.open) o.removeAttribute('open'); });
+      try{ switchProject(KEY); }catch(e){}
+    });
+    lp.querySelectorAll(OTHERS).forEach(function(o){
+      o.addEventListener('toggle',function(){ if(o.open&&det.open){ det.removeAttribute('open'); setVis(false); } });
+    });
+    return true;
+  }
+
+  var _switch=window.switchProject;
+  if(typeof _switch==='function') window.switchProject=function(proj){
+    if(proj!==KEY){ setVis(false); return _switch.apply(this,arguments); }
+    _switch.call(this,null);
+    try{ activeProject=KEY; }catch(e){}
+    document.querySelectorAll('.lp details.hdr').forEach(function(d){ d.classList.remove('active-project'); });
+    var d=document.querySelector('.lp .heritage-det'); if(d) d.classList.add('active-project');
+    var mt=document.getElementById('mapTitle'); if(mt) mt.textContent=TITLE+' \u00b7 gazetted sites';
+    var host=document.getElementById('mapHost');
+    var svg=host&&host.querySelector('svg'); if(svg) svg.style.opacity='1';
+    var ph=document.getElementById('lstPlaceholder'); if(ph) ph.style.display='none';
+    if(ensure()){ refresh(); setVis(true); }
+    else { map.once('idle',function(){ if(ensure()){ refresh(); setVis(true); } }); }
+    try{ renderProjectLayerInfo(KEY); }catch(e){}
+  };
+
+  var _info=window.renderProjectLayerInfo;
+  if(typeof _info==='function') window.renderProjectLayerInfo=function(proj){
+    if(proj!==KEY) return _info.apply(this,arguments);
+    var box=document.getElementById('layerInfo'); if(!box) return;
+    var was=box.open;
+    box.innerHTML='<summary><span class="chev">\u25b6</span>About this layer: <span class="li-name">'+TITLE+'</span></summary>'+
+      '<p class="li-lede">Sites declared National Heritage by Jabatan Warisan Negara under the National Heritage Act 2005, '+
+      'from the 2007, 2009, 2012 and 2015 declaration lists. Points were geocoded from site names and validated against state '+
+      'boundaries; those ringed in amber matched a nearby feature rather than the site itself and should be checked before use.'+
+      '<br><b>Caveat:</b> this is the National Heritage declaration set, not the fuller 338-site gazetted register, which JWN does not publish in a readable form.</p>';
+    box.style.display=''; box.open=box.dataset.init?was:false; box.dataset.init='1';
+  };
+
+  /* popups */
+  function wirePopup(){
+    if(!window.map||!map.on) return;
+    map.on('click','heritage-circles',function(e){
+      var f=e.features&&e.features[0]; if(!f) return;
+      var p=f.properties;
+      var html='<div class="her-pop"><b>'+p.n+'</b><span class="t">'+((TYPES[p.t]||['Site'])[0])+
+               ' \u00b7 declared '+p.y+'</span>'+(String(p.v)==='1'?'<div class="warn">Position approximate - needs checking</div>':'')+'</div>';
+      try{ new maplibregl.Popup({closeButton:true,maxWidth:'260px'}).setLngLat(f.geometry.coordinates).setHTML(html).addTo(map); }catch(err){}
+    });
+    map.on('mouseenter','heritage-circles',function(){ map.getCanvas().style.cursor='pointer'; });
+    map.on('mouseleave','heritage-circles',function(){ map.getCanvas().style.cursor=''; });
+    map.on('styledata',function(){
+      if(activeProjectIsHeritage()){ added=false; if(ensure()){ refresh(); setVis(true); } }
+    });
+  }
+  function activeProjectIsHeritage(){ try{ return activeProject===KEY; }catch(e){ return false; } }
+
+  function addCard(){
+    var grid=document.getElementById('fdProjects');
+    if(!grid) return false;
+    if(grid.querySelector('[data-proj="heritage"]')) return true;
+    var b=document.createElement('button');
+    b.type='button'; b.className='fd-card'; b.setAttribute('data-proj',KEY);
+    b.style.setProperty('--c',COL);
+    b.innerHTML='<span class="fd-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+
+      '<path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2.5 10 12 4l9.5 6z"/></svg></span>'+
+      '<h3>'+TITLE+'</h3><p>Where Malaysia\u2019s declared national heritage sites are: buildings, archaeological and natural heritage.</p>'+
+      '<span class="fd-meta"><span class="fd-tag beta">Beta</span><span>Jabatan Warisan Negara</span></span>'+
+      '<span class="fd-go">Explore \u2192</span>';
+    b.addEventListener('click',function(e){
+      e.stopPropagation();
+      var skip=document.querySelector('.fd-skip'); if(skip) skip.click();
+      setTimeout(function(){ var d=document.querySelector('#lpanel .heritage-det'); if(d&&!d.open) d.open=true; },260);
+    });
+    grid.appendChild(b);
+    return true;
+  }
+
+  var n=0;
+  (function go(){
+    var a=build(), b=addCard();
+    if(n===0) wirePopup();
+    if((a&&b)||++n>40) return;
+    setTimeout(go,250);
+  })();
+})();</script>
+<!-- ===== /HERITAGE ATLAS ===== -->
 </body></html>
