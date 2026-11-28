@@ -10521,4 +10521,131 @@ if(map){
 </script>
 <!-- ===== /WARISAN SUBTITLE ===== -->
 
+<!-- ===== PROJECT INTRO ===== -->
+<style>
+#projIntro{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;background:var(--panel);overflow:auto;padding:28px 24px 32px}
+#projIntro.on{display:flex}
+#projIntro .pi-wrap{width:100%;max-width:580px}
+#projIntro .pi-kind{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:12px}
+#projIntro .pi-kind .pi-dot{width:9px;height:9px;border-radius:50%;background:var(--pi-c,#888)}
+#projIntro h2{font-family:var(--display);font-size:26px;line-height:1.15;margin:0 0 10px;color:var(--ink)}
+#projIntro .pi-desc{font-size:14.5px;line-height:1.55;color:var(--ink-2);margin:0 0 20px}
+#projIntro .pi-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
+#projIntro .pi-col{border:1px solid var(--line);border-radius:10px;padding:14px}
+#projIntro .pi-col .pi-h{display:flex;align-items:center;gap:8px;font-weight:650;font-size:13.5px;color:var(--ink);margin-bottom:5px}
+#projIntro .pi-col .pi-h svg{width:17px;height:17px;color:var(--pi-c,#888);flex:0 0 auto}
+#projIntro .pi-col p{font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:0}
+#projIntro .pi-find{position:relative;margin:0 0 18px}
+#projIntro .pi-find label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+#projIntro .pi-ibox{display:flex;align-items:center;gap:9px;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--panel);transition:border-color .15s}
+#projIntro .pi-ibox:focus-within{border-color:var(--pi-c,#4b6bff)}
+#projIntro .pi-ibox svg{width:17px;height:17px;color:var(--ink-3);flex:0 0 auto}
+#projIntro .pi-ibox input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:14px;color:var(--ink)}
+#projIntro .pi-sug{position:absolute;left:0;right:0;top:100%;margin:6px 0 0;z-index:3;list-style:none;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.16);max-height:232px;overflow:auto}
+#projIntro .pi-sug li{padding:8px 10px;border-radius:7px;font-size:13.5px;color:var(--ink);cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+#projIntro .pi-sug li.on{background:rgba(125,125,165,.15)}
+#projIntro .pi-sug li .pi-sub{color:var(--ink-3);font-size:12px;white-space:nowrap}
+#projIntro .pi-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#projIntro .pi-go{appearance:none;border:0;border-radius:9px;background:var(--pi-c,#1f2a44);color:#fff;font:inherit;font-weight:600;font-size:13.5px;padding:10px 18px;cursor:pointer}
+#projIntro .pi-go:hover{filter:brightness(1.08)}
+#projIntro .pi-hint{font-size:12px;color:var(--ink-3)}
+@media (max-width:560px){#projIntro .pi-split{grid-template-columns:1fr}#projIntro h2{font-size:22px}}
+</style>
+<script id="proj-intro-script">
+(function projIntro(){
+  'use strict';
+  var META={
+    demo:{t:'Demography',c:'var(--g5)',kind:'Base layer',d:'Who lives where — population, age, households, ethnicity, income and poverty, for every state, district and mukim.'},
+    sat:{t:'Satellite Layers',c:'#0891b2',kind:'Base layer',d:'Earth-observation imagery for the whole country — temperature, vegetation, nightlights, air quality, terrain and water — plus derived hex indicators.'},
+    rpi:{t:'Resilient Places Index',c:'var(--v4)',kind:'Project',d:'How well places can absorb shocks, scored across social, economic, physical and climate factors.'},
+    cfc:{t:'Child Friendly Cities',c:'#7b5cd6',kind:'Project',d:'How well neighbourhoods work for children — walkability, air quality and intervention priority.'},
+    hazard:{t:'Hazard Atlas',c:'#b91c1c',kind:'Project',d:'What a place is exposed to — flood, landslide, coastal and fire hazard, derived from satellite and terrain data.'},
+    heritage:{t:'Warisan',c:'#9a3412',kind:'Project · Heritage',d:'Where Malaysia’s declared national heritage sites are — buildings, archaeological and natural heritage.'}
+  };
+  var MAPICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg>';
+  var CHARTICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-3"/></svg>';
+  var SRCHICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+  var host=null, el=null, qi=null, sug=null, idx=[], shown=[], on=-1, poll=null;
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function tourOn(){ return !!document.querySelector('.t2-ov.on'); }
+  function colorOf(key){ try{ var card=document.querySelector('#fdProjects [data-proj="'+key+'"]'); if(card){ var c=(card.style.getPropertyValue('--c')||'').trim(); if(c) return c; } }catch(e){} return META[key].c; }
+  function drive(id,label){ var inp=document.getElementById(id); if(!inp) return; inp.dispatchEvent(new Event('focus')); inp.value=label; inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); inp.blur(); }
+  function buildIndex(){
+    var out=[];
+    try{ allStates.forEach(function(s){ out.push({t:'State',n:s,sub:'',v:s}); }); }catch(e){}
+    try{ rows.forEach(function(r){ out.push({t:'District',n:r.name,sub:r.state,v:r.name+' - '+r.state}); }); }catch(e){}
+    try{ if(typeof MKDATA!=='undefined'&&MKDATA){ var dn={}; rows.forEach(function(r){dn[r.code]=r.name;}); Object.keys(MKDATA).forEach(function(n){ var d=dn[MKDATA[n][0]]||''; out.push({t:'Mukim',n:n,sub:d,v:n+(d?' - '+d:'')}); }); } }catch(e){}
+    return out;
+  }
+  function choose(i){ if(!i) return; sug.hidden=true; try{ if(i.t!=='State') drive('stateSel',''); }catch(e){} drive(i.t==='State'?'stateSel':i.t==='District'?'distSel':'mukimSel',i.v); hide(); }
+  function renderSug(q){
+    var ql=q.trim().toLowerCase(); if(!ql){ sug.hidden=true; return; }
+    if(!idx.length) idx=buildIndex();
+    var ord={State:0,District:1,Mukim:2};
+    shown=idx.map(function(i){var n=i.n.toLowerCase();return {i:i,r:n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1)};})
+      .filter(function(x){return x.r>=0;}).sort(function(a,b){return a.r-b.r||ord[a.i.t]-ord[b.i.t]||a.i.n.localeCompare(b.i.n);})
+      .slice(0,10).map(function(x){return x.i;});
+    on=shown.length?0:-1;
+    sug.innerHTML=shown.length?shown.map(function(i,k){return '<li data-k="'+k+'" class="'+(k?'':'on')+'"><span>'+esc(i.n)+'</span>'+(i.sub?'<span class="pi-sub">'+esc(i.sub)+'</span>':'<span class="pi-sub">'+i.t+'</span>')+'</li>';}).join('')
+      :'<li style="color:var(--ink-3);cursor:default">No matching place</li>';
+    sug.hidden=false;
+  }
+  function wire(){
+    qi=el.querySelector('#piQ'); sug=el.querySelector('#piSug');
+    qi.addEventListener('focus',function(){ idx=buildIndex(); });
+    qi.addEventListener('input',function(){ renderSug(qi.value); });
+    qi.addEventListener('keydown',function(e){
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); var li=sug.querySelectorAll('li[data-k]'); if(!li.length) return; on=(on+(e.key==='ArrowDown'?1:-1)+li.length)%li.length; li.forEach(function(x,j){x.classList.toggle('on',j===on);}); li[on].scrollIntoView({block:'nearest'}); }
+      else if(e.key==='Enter'){ e.preventDefault(); if(on>=0) choose(shown[on]); }
+      else if(e.key==='Escape'){ sug.hidden=true; }
+    });
+    sug.addEventListener('mousedown',function(e){ var li=e.target.closest('li[data-k]'); if(li){ e.preventDefault(); choose(shown[+li.dataset.k]); } });
+  }
+  function render(key){
+    var m=META[key]; el.style.setProperty('--pi-c',colorOf(key));
+    el.innerHTML='<div class="pi-wrap">'+
+      '<span class="pi-kind"><span class="pi-dot"></span>'+esc(m.kind)+'</span>'+
+      '<h2>'+esc(m.t)+'</h2>'+
+      '<p class="pi-desc">'+esc(m.d)+'</p>'+
+      '<div class="pi-split">'+
+        '<div class="pi-col"><div class="pi-h">'+MAPICO+'Maps</div><p>Tick a layer in the panel on the left to colour the map by that indicator.</p></div>'+
+        '<div class="pi-col"><div class="pi-h">'+CHARTICO+'Charts &amp; data</div><p>Pick a place — on the map or with the search below — to see its values, rankings and charts beneath the map.</p></div>'+
+      '</div>'+
+      '<div class="pi-find"><label for="piQ">Jump to a place you care about</label>'+
+        '<div class="pi-ibox">'+SRCHICO+'<input id="piQ" type="text" autocomplete="off" placeholder="Search a state, district or mukim — e.g. George Town, Kinta, Johor"></div>'+
+        '<ul class="pi-sug" id="piSug" hidden></ul></div>'+
+      '<div class="pi-row"><button type="button" class="pi-go" data-pi="go">Explore the map →</button>'+
+        '<span class="pi-hint">or tick a layer on the left to begin</span></div>'+
+    '</div>';
+    wire();
+  }
+  function show(key){ if(!el||!META[key]||tourOn()) return; render(key); el.classList.add('on'); }
+  function hide(){ if(el) el.classList.remove('on'); }
+  function build(){
+    host=document.getElementById('mapHost'); if(!host||el) return !!el;
+    el=document.createElement('div'); el.id='projIntro'; el.setAttribute('role','region'); el.setAttribute('aria-label','Project overview');
+    host.appendChild(el);
+    el.addEventListener('click',function(e){ if(e.target.closest('[data-pi="go"]')) hide(); });
+    return true;
+  }
+  /* dismiss when the user ticks a layer */
+  document.addEventListener('click',function(e){ if(el&&el.classList.contains('on')&&e.target.closest&&e.target.closest('#lpanel .lrow')) hide(); },true);
+  /* drive off activeProject: initialise to current so the first load doesn't trigger it */
+  function start(){
+    if(!build()) return false;
+    var last=(typeof activeProject!=='undefined')?activeProject:undefined;
+    poll=setInterval(function(){
+      var ap=(typeof activeProject!=='undefined')?activeProject:undefined;
+      if(tourOn()){ if(el.classList.contains('on')) hide(); }
+      if(ap===last) return;
+      last=ap;
+      if(ap&&META[ap]) show(ap); else hide();
+    },160);
+    return true;
+  }
+  var t=0; (function go(){ if(start()||++t>80) return; setTimeout(go,300); })();
+})();
+</script>
+<!-- ===== /PROJECT INTRO ===== -->
+
 </body></html>
