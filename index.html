@@ -6401,8 +6401,8 @@ function switchProject(proj){
   if(_dlMap) _dlMap.style.display=(proj==='rpi'||proj==='demo')?'':'none';
   const mapHost=document.getElementById('mapHost');
   let placeholder=document.getElementById('lstPlaceholder');
-  const STUBS={lst:{t:'LST Mapping',b:'Land surface temperature layers will appear here once data is connected.'},
-               cfc:{t:'Child Friendly Cities',b:'Child Friendly City indicators for Penang and Kuala Lumpur will appear here once data is connected.'}};
+  const STUBS={lst:{t:'LST Mapping',b:'Four satellite temperature layers for the whole country: land surface temperature, urban heat island anomaly, hottest month and mean annual temperature.'},
+               cfc:{t:'Child Friendly Cities',b:'Child-friendliness layers: the composite CFC index, walkability, air quality and intervention priority.'}};
   if(STUBS[proj]){
     disableCtl();
     document.getElementById('mapTitle').textContent=STUBS[proj].t;
@@ -6420,7 +6420,7 @@ function switchProject(proj){
       placeholder.className='lst-placeholder';
       mapHost.appendChild(placeholder);
     }
-    placeholder.innerHTML='<div class="lst-ph-inner"><h3>'+STUBS[proj].t+'</h3><p>'+STUBS[proj].b+'</p><p class="lst-ph-note">Upload a GeoJSON via + Add a project, or contact the data team.</p></div>';
+    placeholder.innerHTML='<div class="lst-ph-inner"><h3>'+STUBS[proj].t+'</h3><p>'+STUBS[proj].b+'</p><p class="lst-ph-note">Tick the HEX cell beside a layer to map it.</p></div>';
     placeholder.style.display='';
   } else if(proj==='demo'){
     enableCtl();
