@@ -217,7 +217,7 @@ select,input[type="search"]{font:inherit;font-size:13px;background:var(--panel);
 .lp-add-file{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--accent);cursor:not-allowed;opacity:.5;padding:4px 0}
 .lp-add-file input{display:none}
 .lp-add-note{font-size:11px;color:var(--warn);font-style:italic;margin-top:2px}
-.lst-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none}
+.lst-placeholder{position:absolute;inset:0;display:none!important;align-items:center;justify-content:center;z-index:2;pointer-events:none}
 .lst-ph-inner{text-align:center;max-width:340px;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.06);pointer-events:auto}
 .lst-ph-inner h3{font-family:var(--display);font-size:16px;margin:0 0 8px;color:var(--ink)}
 .lst-ph-inner p{font-size:13px;color:var(--ink-2);margin:0 0 6px;line-height:1.5}
@@ -9872,23 +9872,32 @@ if(map){
      action:'Open a project and tick a layer',
      arm:function(done){ return onClick('#lpanel .lrow, #lpanel .gc.ok, #lpanel details.hdr summary',done); }},
     {id:'fullscreen',target:'#fsBtn',title:'Fullscreen Mode',
-     text:'For serious map work, go fullscreen. Press Escape or click the button again to come back.',
-     action:'Click the fullscreen button',
+     text:'For serious map work, go fullscreen. The tour cards are hidden while the map is fullscreen, so press Escape (or click the button again) to exit before moving on to the next step.',
+     action:'Enter fullscreen, then exit to continue',
      arm:function(done){
        var mo=new MutationObserver(function(){ if(document.body.classList.contains('map-fs')) done(); });
        mo.observe(document.body,{attributes:true,attributeFilter:['class']});
        return function(){ mo.disconnect(); };
      }},
-    {id:'tables',target:'#tbl, .stat-row, #demoBlock',title:'Data Tables',
-     text:'With an area selected, the tables fill with values, rankings and charts for the active layer.',
+    {id:'tables',target:'#demoDetail, #detail, #statBox, #tbl',title:'Data Tables',
+     text:'With an area selected, the tables below the map fill with values, rankings and charts for the active layer — shown in both Basic and Advanced view.',
      action:'Select an area to populate the tables',
      arm:function(done){ return poll(hasSelection,done); }},
-    {id:'download',target:'#dlMap, .dlbtn',title:'Downloads',
-     text:'Any map view, chart or table can be exported — PNG, CSV, Excel, shapefile or GeoJSON.',
+    {id:'download',target:'#dlMenu, #dlMap, .dlbtn',title:'Downloads',
+     text:'Any map view, chart or table can be exported — PNG, CSV, Excel, shapefile or GeoJSON. Open the menu and the highlight follows to the export options.',
      action:'Open a Download menu',
      arm:function(done){ return onClick('#dlMap, .dlbtn, [data-dl]',done); }},
-    {id:'analysis',target:'#modeTogBtns, #uxTools',title:'Analysis Tools',
-     text:'Analysis tools run live against whatever layer is loaded — priority mapping, travel time, proximity, gap analysis and hotspots.',
+    {id:'advanced',target:'#uxTogWrap, #modeTog',title:'Basic & Advanced',
+     text:'Basic view keeps the map simple. Switch to Advanced to unlock the full toolkit — every indicator, the satellite hex-grid layers, and the analysis tools.',
+     action:'Click Advanced',
+     arm:function(done){
+       if(document.documentElement.classList.contains('ux-adv')){ setTimeout(done,0); return function(){}; }
+       var mo=new MutationObserver(function(){ if(document.documentElement.classList.contains('ux-adv')) done(); });
+       mo.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+       return function(){ mo.disconnect(); };
+     }},
+    {id:'analysis',target:'#uxTools, #modeTogBtns',title:'Analysis Tools',
+     text:'Now in Advanced, the analysis tools run live against the active hex-grid layer — priority mapping, travel time, proximity, gap analysis and hotspots. Pick a hex layer, then open a tool.',
      action:'Open the analysis tools',
      arm:function(done){ return onClick('[data-mode="analysis"], #uxTools',done); }}
   ];
