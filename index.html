@@ -9519,4 +9519,113 @@ if(map){
 </script>
 <!-- ===== /BASIC / ADVANCED VIEW ===== -->
 
+<!-- ===== HAZARD ATLAS ===== -->
+<script id="hazard-script">
+(function hazardAtlas(){
+  'use strict';
+  var KEY='hazard', TITLE='Hazard Atlas', COL='#b91c1c';
+  var OTHERS='.demo-det,.rpi-det,.lst-det,.cfc-det';
+  var BLURB='Flood, landslide, coastal and fire hazard layers derived from satellite and terrain data. Select a layer to see its detail.';
+  var LAYERS=[
+    ['hx_flood_susceptibility','Flood Susceptibility','Modelled flood susceptibility from terrain and hydrology'],
+    ['hx_flood_event_count','Flood Event Count','Number of flood events detected from satellite'],
+    ['hx_landslide_susceptibility','Landslide Susceptibility','Modelled landslide risk from slope, geology and rainfall'],
+    ['hx_lecz_below_10m','Low-Elevation Coastal Zone','Fraction below 10m elevation'],
+    ['hx_burn_count_2020_2023','Fire/Burn Count 2020-2023','Active fire detections from MODIS/VIIRS']
+  ];
+
+  function buildSection(){
+    var lp=document.getElementById('lpanel');
+    if(!lp||typeof lrowHtml!=='function'||!lp.querySelector('.cfc-det')) return false;
+    if(lp.querySelector('.hazard-det')) return true;
+    var rows=LAYERS.map(function(L){
+      return lrowHtml({label:L[1],title:L[2],proj:KEY,
+        src:{hex:{t:'hex',k:L[0],agg:false},mukim:null,district:null,state:null}});
+    }).join('');
+    var det=document.createElement('details');
+    det.className='hdr hazard-det';
+    det.innerHTML='<summary><span class="dot" style="background:'+COL+'"></span>'+TITLE+
+                  '<span class="chev">▶</span></summary><div class="sublist">'+rows+'</div>';
+    var legend=lp.querySelector('.gclegend');
+    if(legend) lp.insertBefore(det,legend); else lp.appendChild(det);
+    det.addEventListener('toggle',function(){
+      if(!det.open) return;
+      lp.querySelectorAll(OTHERS).forEach(function(o){ if(o.open) o.removeAttribute('open'); });
+      try{ switchProject(KEY); }catch(e){}
+      try{ if(typeof setGeoOpen==='function') setGeoOpen(true); }catch(e){}
+    });
+    lp.querySelectorAll(OTHERS).forEach(function(o){
+      o.addEventListener('toggle',function(){ if(o.open&&det.open) det.removeAttribute('open'); });
+    });
+    return true;
+  }
+
+  var _switch=window.switchProject;
+  if(typeof _switch==='function') window.switchProject=function(proj){
+    if(proj!==KEY) return _switch.apply(this,arguments);
+    _switch.call(this,null);
+    try{ activeProject=KEY; }catch(e){}
+    document.querySelectorAll('.lp details.hdr').forEach(function(d){ d.classList.remove('active-project'); });
+    var det=document.querySelector('.lp .hazard-det'); if(det) det.classList.add('active-project');
+    var mt=document.getElementById('mapTitle'); if(mt) mt.textContent=TITLE;
+    var host=document.getElementById('mapHost');
+    var svg=host&&host.querySelector('svg'); if(svg) svg.style.opacity='0.15';
+    var ph=document.getElementById('lstPlaceholder');
+    if(!ph&&host){ ph=document.createElement('div'); ph.id='lstPlaceholder'; ph.className='lst-placeholder'; host.appendChild(ph); }
+    if(ph){
+      ph.innerHTML='<div class="lst-ph-inner"><h3>'+TITLE+'</h3><p>'+BLURB+'</p>'+
+                   '<p class="lst-ph-note">Tick the HEX cell beside a layer to map it.</p></div>';
+      ph.style.display='';
+    }
+    try{ renderProjectLayerInfo(KEY); }catch(e){}
+    if(typeof cpPopulateLayers==='function') try{ cpPopulateLayers(); }catch(e){}
+  };
+
+  var _info=window.renderProjectLayerInfo;
+  if(typeof _info==='function') window.renderProjectLayerInfo=function(proj){
+    if(proj!==KEY) return _info.apply(this,arguments);
+    var box=document.getElementById('layerInfo'); if(!box) return;
+    var wasOpen=box.open, name=TITLE, lede=BLURB;
+    var g=null;
+    try{ g=GUIDE[(window.HEX&&HEX.key)||'']; }catch(e){}
+    if(g){ name=g.name; lede=g.lede+(g.ask?'<br><b>Questions:</b> '+g.ask.join(' '):''); }
+    box.innerHTML='<summary><span class="chev">▶</span>About this layer: <span class="li-name">'+name+'</span></summary>'+
+                  '<p class="li-lede">'+lede+'</p>';
+    box.style.display='';
+    box.open=box.dataset.init?wasOpen:false; box.dataset.init='1';
+  };
+
+  function addCard(){
+    var grid=document.getElementById('fdProjects');
+    if(!grid) return false;
+    if(grid.querySelector('[data-proj="hazard"]')) return true;
+    var b=document.createElement('button');
+    b.type='button'; b.className='fd-card'; b.setAttribute('data-proj',KEY);
+    b.style.setProperty('--c',COL);
+    b.innerHTML='<span class="fd-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+
+      '<path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.6" r=".9"/></svg></span>'+
+      '<h3>'+TITLE+'</h3><p>What a place is exposed to: flood, landslide, coastal and fire hazard from satellite and terrain data.</p>'+
+      '<span class="fd-meta"><span class="fd-tag beta">Beta</span><span>JRC · SRTM · MODIS</span></span>'+
+      '<span class="fd-go">Explore →</span>';
+    b.addEventListener('click',function(e){
+      e.stopPropagation();
+      var skip=document.querySelector('.fd-skip'); if(skip) skip.click();
+      setTimeout(function(){
+        var det=document.querySelector('#lpanel .hazard-det');
+        if(det&&!det.open) det.open=true;
+      },260);
+    });
+    grid.appendChild(b);
+    return true;
+  }
+
+  var tries=0;
+  (function go(){
+    var a=buildSection(), b=addCard();
+    if((a&&b)||++tries>40) return;
+    setTimeout(go,250);
+  })();
+})();
+</script>
+<!-- ===== /HAZARD ATLAS ===== -->
 </body></html>
