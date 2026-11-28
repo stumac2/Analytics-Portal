@@ -10057,7 +10057,9 @@ if(map){
         properties:{t:p[2],n:p[3],y:p[4],v:p[5],c:(TYPES[p[2]]||['','#777'])[1]}}; })};
   }
   function ensure(){
-    if(!window.map||!map.isStyleLoaded||!map.isStyleLoaded()) return false;
+    /* map is a lexical global, not on window; isStyleLoaded() is unreliable here, so just try */
+    try{
+    if(typeof map==='undefined'||!map||!map.addSource) return false;
     if(!map.getSource('heritage-pts')) map.addSource('heritage-pts',{type:'geojson',data:fc()});
     if(!map.getLayer('heritage-halo')) map.addLayer({id:'heritage-halo',type:'circle',source:'heritage-pts',
       filter:['==',['get','v'],1],
@@ -10068,6 +10070,16 @@ if(map){
              'circle-color':['get','c'],'circle-stroke-width':1.2,'circle-stroke-color':'#fff','circle-opacity':0.92}});
     added=true;
     return true;
+    }catch(e){ return false; }
+  }
+  function ensureSoon(){
+    if(ensure()){ refresh(); setVis(true); return; }
+    var tries=0;
+    var t=setInterval(function(){
+      if(ensure()){ clearInterval(t); refresh(); setVis(true); }
+      else if(++tries>30) clearInterval(t);
+    },300);
+    try{ map.once('idle',function(){ if(ensure()){ refresh(); setVis(true); } }); }catch(e){}
   }
   function refresh(){ var s=map.getSource('heritage-pts'); if(s) s.setData(fc()); }
   function setVis(on){
@@ -10131,8 +10143,7 @@ if(map){
     var host=document.getElementById('mapHost');
     var svg=host&&host.querySelector('svg'); if(svg) svg.style.opacity='1';
     var ph=document.getElementById('lstPlaceholder'); if(ph) ph.style.display='none';
-    if(ensure()){ refresh(); setVis(true); }
-    else { map.once('idle',function(){ if(ensure()){ refresh(); setVis(true); } }); }
+    ensureSoon();
     try{ renderProjectLayerInfo(KEY); }catch(e){}
   };
 
@@ -10151,7 +10162,7 @@ if(map){
 
   /* popups */
   function wirePopup(){
-    if(!window.map||!map.on) return;
+    if(typeof map==='undefined'||!map||!map.on) return;
     map.on('click','heritage-circles',function(e){
       var f=e.features&&e.features[0]; if(!f) return;
       var p=f.properties;
@@ -10195,6 +10206,7 @@ if(map){
     if((a&&b)||++n>40) return;
     setTimeout(go,250);
   })();
-})();</script>
+})();
+</script>
 <!-- ===== /HERITAGE ATLAS ===== -->
 </body></html>
