@@ -10491,4 +10491,25 @@ if(map){
 </script>
 <!-- ===== /BASE LAYERS / PROJECTS GROUPING ===== -->
 
+<!-- ===== WARISAN SUBTITLE ===== -->
+<style id="war-styles">
+.heritage-det > summary .war-sub{font-size:10.5px;font-weight:600;color:var(--ink-3);margin-left:7px;text-transform:none;letter-spacing:.02em}
+.fd-card .war-cardsub{display:block;font-size:12px;font-weight:600;color:var(--ink-3);margin-top:1px}
+</style>
+<script id="war-script">
+(function warisanSubtitle(){
+  'use strict';
+  function go(){
+    var ok=0;
+    var sum=document.querySelector('#lpanel .heritage-det > summary');
+    if(sum){ ok++; if(!sum.querySelector('.war-sub')){ var chev=sum.querySelector('.chev'); var s=document.createElement('span'); s.className='war-sub'; s.textContent='· Heritage'; if(chev) sum.insertBefore(s,chev); else sum.appendChild(s); } }
+    var h3=document.querySelector('#fdProjects [data-proj="heritage"] h3');
+    if(h3){ ok++; if(!h3.parentNode.querySelector('.war-cardsub')){ var cs=document.createElement('span'); cs.className='war-cardsub'; cs.textContent='Heritage'; h3.insertAdjacentElement('afterend',cs); } }
+    return ok>=2;
+  }
+  var t=0; (function loop(){ if(go()||++t>50) return; setTimeout(loop,250); })();
+})();
+</script>
+<!-- ===== /WARISAN SUBTITLE ===== -->
+
 </body></html>
