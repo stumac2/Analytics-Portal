@@ -9628,4 +9628,68 @@ if(map){
 })();
 </script>
 <!-- ===== /HAZARD ATLAS ===== -->
+<!-- ===== FRONT DOOR PROJECT RAIL ===== -->
+<style id="fd-rail-styles">
+#fdProjects{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-behavior:smooth;padding:6px 2px 16px;margin:0 -2px;overscroll-behavior-x:contain;scrollbar-width:thin}
+#fdProjects::-webkit-scrollbar{height:8px}
+#fdProjects::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+#fdProjects::-webkit-scrollbar-thumb:hover{background:var(--ink-3)}
+#fdProjects::-webkit-scrollbar-track{background:transparent}
+#fdProjects>.fd-card{flex:0 0 clamp(232px,23.5%,280px);scroll-snap-align:start}
+.fd-rail{position:relative}
+.fd-rail::before,.fd-rail::after{content:"";position:absolute;top:0;bottom:16px;width:44px;pointer-events:none;opacity:0;transition:opacity .18s;z-index:2}
+.fd-rail::before{left:0;background:linear-gradient(to right,var(--bg),transparent)}
+.fd-rail::after{right:0;background:linear-gradient(to left,var(--bg),transparent)}
+.fd-rail.can-l::before,.fd-rail.can-r::after{opacity:1}
+.fd-rail-btn{position:absolute;top:calc(50% - 8px);transform:translateY(-50%);z-index:3;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:18px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.fd-rail-btn:hover{border-color:var(--ink-3)}
+.fd-rail-btn.prev{left:-6px}
+.fd-rail-btn.next{right:-6px}
+.fd-rail.can-l .fd-rail-btn.prev,.fd-rail.can-r .fd-rail-btn.next{display:flex}
+@media (max-width:700px){#fdProjects>.fd-card{flex:0 0 78%}.fd-rail-btn{display:none!important}}
+</style>
+<script id="fd-rail-script">
+(function projectRail(){
+  'use strict';
+  var GAP=16;
+  function sync(){
+    var grid=document.getElementById('fdProjects'); if(!grid) return;
+    var rail=grid.closest?grid.closest('.fd-rail'):null; if(!rail) return;
+    var max=grid.scrollWidth-grid.clientWidth;
+    rail.classList.toggle('can-l',grid.scrollLeft>4);
+    rail.classList.toggle('can-r',max>4&&grid.scrollLeft<max-4);
+  }
+  function init(){
+    var grid=document.getElementById('fdProjects');
+    if(!grid||!grid.children.length) return false;
+    if(grid.parentNode&&grid.parentNode.classList&&grid.parentNode.classList.contains('fd-rail')){ sync(); return true; }
+    var rail=document.createElement('div');
+    rail.className='fd-rail';
+    grid.parentNode.insertBefore(rail,grid);
+    rail.appendChild(grid);
+    ['prev','next'].forEach(function(dir){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='fd-rail-btn '+dir;
+      b.setAttribute('aria-label',dir==='prev'?'Scroll projects left':'Scroll projects right');
+      b.textContent=dir==='prev'?'‹':'›';
+      b.addEventListener('click',function(e){
+        e.stopPropagation();
+        var card=grid.querySelector('.fd-card');
+        var step=card?(card.getBoundingClientRect().width+GAP)*2:grid.clientWidth*0.8;
+        grid.scrollBy({left:dir==='prev'?-step:step,behavior:'smooth'});
+      });
+      rail.appendChild(b);
+    });
+    grid.addEventListener('scroll',sync,{passive:true});
+    window.addEventListener('resize',sync);
+    if(window.MutationObserver) new MutationObserver(sync).observe(grid,{childList:true});
+    sync();
+    return true;
+  }
+  var n=0;
+  (function go(){ if(init()||++n>40) return; setTimeout(go,250); })();
+})();
+</script>
+<!-- ===== /FRONT DOOR PROJECT RAIL ===== -->
 </body></html>
