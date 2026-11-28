@@ -10004,6 +10004,9 @@ if(map){
       '<h3>You’re all set</h3><p>The tour button in the header is always there if you want it again.</p>'+
       '<div class="t2-row" style="justify-content:center"><button type="button" class="t2-next" data-t2="close">Done</button></div></div>';
     place(null);
+    /* return the map to a clean default state now the tour is done */
+    try{ if(typeof resetMap==='function') resetMap(); }catch(e){}
+    try{ if(typeof window.__uxMode==='function') window.__uxMode('basic'); }catch(e){}
     try{ localStorage.setItem(LS_SEEN,'1'); }catch(e){}
   }
 
@@ -10531,8 +10534,12 @@ if(map){
 #projIntro h2{font-family:var(--display);font-size:26px;line-height:1.15;margin:0 0 10px;color:var(--ink)}
 #projIntro .pi-desc{font-size:14.5px;line-height:1.55;color:var(--ink-2);margin:0 0 20px}
 #projIntro .pi-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px}
-#projIntro .pi-col{border:1px solid var(--line);border-radius:10px;padding:14px}
+#projIntro .pi-col{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel);font:inherit;text-align:left;width:100%;cursor:pointer;transition:border-color .14s,box-shadow .14s,transform .14s}
+#projIntro .pi-col:hover{border-color:var(--pi-c,#4b6bff);box-shadow:0 3px 14px rgba(0,0,0,.08);transform:translateY(-1px)}
+#projIntro .pi-col:focus-visible{outline:2px solid var(--pi-c,#4b6bff);outline-offset:2px}
 #projIntro .pi-col .pi-h{display:flex;align-items:center;gap:8px;font-weight:650;font-size:13.5px;color:var(--ink);margin-bottom:5px}
+#projIntro .pi-col .pi-h .pi-arr{margin-left:auto;color:var(--pi-c,#888);opacity:.5;transition:opacity .14s,transform .14s}
+#projIntro .pi-col:hover .pi-h .pi-arr{opacity:1;transform:translateX(2px)}
 #projIntro .pi-col .pi-h svg{width:17px;height:17px;color:var(--pi-c,#888);flex:0 0 auto}
 #projIntro .pi-col p{font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:0}
 #projIntro .pi-find{position:relative;margin:0 0 18px}
@@ -10608,8 +10615,8 @@ if(map){
       '<h2>'+esc(m.t)+'</h2>'+
       '<p class="pi-desc">'+esc(m.d)+'</p>'+
       '<div class="pi-split">'+
-        '<div class="pi-col"><div class="pi-h">'+MAPICO+'Maps</div><p>Tick a layer in the panel on the left to colour the map by that indicator.</p></div>'+
-        '<div class="pi-col"><div class="pi-h">'+CHARTICO+'Charts &amp; data</div><p>Pick a place — on the map or with the search below — to see its values, rankings and charts beneath the map.</p></div>'+
+        '<button type="button" class="pi-col" data-pi="maps"><div class="pi-h">'+MAPICO+'Maps<span class="pi-arr">→</span></div><p>Tick a layer in the panel on the left to colour the map by that indicator.</p></button>'+
+        '<button type="button" class="pi-col" data-pi="charts"><div class="pi-h">'+CHARTICO+'Charts &amp; data<span class="pi-arr">→</span></div><p>Pick a place — on the map or with the search below — to see its values, rankings and charts beneath the map.</p></button>'+
       '</div>'+
       '<div class="pi-find"><label for="piQ">Jump to a place you care about</label>'+
         '<div class="pi-ibox">'+SRCHICO+'<input id="piQ" type="text" autocomplete="off" placeholder="Search a state, district or mukim — e.g. George Town, Kinta, Johor"></div>'+
@@ -10625,7 +10632,19 @@ if(map){
     host=document.getElementById('mapHost'); if(!host||el) return !!el;
     el=document.createElement('div'); el.id='projIntro'; el.setAttribute('role','region'); el.setAttribute('aria-label','Project overview');
     host.appendChild(el);
-    el.addEventListener('click',function(e){ if(e.target.closest('[data-pi="go"]')) hide(); });
+    el.addEventListener('click',function(e){
+      var t=e.target.closest('[data-pi]'); if(!t) return;
+      var a=t.getAttribute('data-pi');
+      if(a==='maps'){
+        try{ var ap=(typeof activeProject!=='undefined')?activeProject:null;
+          var cls={demo:'demo-det',sat:'sat-det',rpi:'rpi-det',cfc:'cfc-det',hazard:'hazard-det',heritage:'heritage-det'}[ap];
+          if(cls){ var d=document.querySelector('#lpanel details.hdr.'+cls); if(d){ if(!d.open) d.open=true; if(d.scrollIntoView) d.scrollIntoView({block:'nearest'}); } }
+        }catch(e2){}
+        hide();
+      } else if(a==='charts'){
+        var q=el.querySelector('#piQ'); if(q){ try{ q.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e3){} setTimeout(function(){ q.focus(); },60); }
+      } else if(a==='go'){ hide(); }
+    });
     return true;
   }
   /* dismiss when the user ticks a layer */
