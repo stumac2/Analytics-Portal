@@ -9147,8 +9147,8 @@ if(map){
     </section>
 
     <section class="fd-sec">
-      <h2>Explore by project</h2>
-      <p class="fd-sub">Each project answers a different question about how places are doing.</p>
+      <h2>Explore the portal</h2>
+      <p class="fd-sub">Base layers are reference data shown as-is; projects add Think City's analysis on top.</p>
       <div class="fd-grid" id="fdProjects"></div>
     </section>
 
@@ -10044,7 +10044,7 @@ if(map){
 <script id="heritage-script">
 (function heritageAtlas(){
   'use strict';
-  var KEY='heritage', TITLE='Heritage Atlas', COL='#9a3412';
+  var KEY='heritage', TITLE='Heritage', COL='#9a3412';
   var OTHERS='.demo-det,.rpi-det,.lst-det,.cfc-det,.hazard-det';
   var TYPES={BANG:['Buildings','#b45309'],ARKE:['Archaeological sites','#7c2d12'],
              SEMU:['Natural heritage sites','#15803d'],MONU:['Monuments','#6d28d9']};
@@ -10448,5 +10448,47 @@ if(map){
 })();
 </script>
 <!-- ===== /THEME TOGGLE ===== -->
+
+<!-- ===== BASE LAYERS / PROJECTS GROUPING ===== -->
+<style id="grp-styles">
+.lp-group{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin:14px 4px 7px;padding-top:9px;border-top:1px solid var(--line)}
+.lp-group.first{margin-top:2px;border-top:none;padding-top:0}
+.fd-railgroup{flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);writing-mode:vertical-rl;transform:rotate(180deg);padding:4px 1px;opacity:.75}
+</style>
+<script id="grp-script">
+(function group(){
+  'use strict';
+  var BASE=['demo','sat'], PROJ=['rpi','cfc','hazard','heritage'];
+  function sel(k){ return '.'+k+'-det'; }
+  function lpGo(){
+    var lp=document.getElementById('lpanel'); if(!lp) return false;
+    var dets=BASE.concat(PROJ).map(function(k){ return lp.querySelector(sel(k)); });
+    if(dets.some(function(x){ return !x; })) return false;
+    if(lp.querySelector('.lp-group')) return true;
+    var anchor=lp.querySelector('.gclegend')||null;
+    function place(node){ if(anchor) lp.insertBefore(node,anchor); else lp.appendChild(node); }
+    function lbl(t,first){ var d=document.createElement('div'); d.className='lp-group'+(first?' first':''); d.textContent=t; return d; }
+    place(lbl('Base layers',true));
+    BASE.forEach(function(k){ place(lp.querySelector(sel(k))); });
+    place(lbl('Projects',false));
+    PROJ.forEach(function(k){ place(lp.querySelector(sel(k))); });
+    var h=lp.querySelector('.lp-h'); if(h) h.style.display='none';
+    return true;
+  }
+  function railGo(){
+    var grid=document.getElementById('fdProjects'); if(!grid) return false;
+    var cards={}; grid.querySelectorAll('[data-proj]').forEach(function(c){ cards[c.dataset.proj]=c; });
+    if(BASE.concat(PROJ).some(function(k){ return !cards[k]; })) return false;
+    if(grid.querySelector('.fd-railgroup')) return true;
+    [['Base layers',BASE],['Projects',PROJ]].forEach(function(g){
+      var lab=document.createElement('div'); lab.className='fd-railgroup'; lab.textContent=g[0]; grid.appendChild(lab);
+      g[1].forEach(function(k){ if(cards[k]) grid.appendChild(cards[k]); });
+    });
+    return true;
+  }
+  var t=0; (function go(){ var a=lpGo(), b=railGo(); if((a&&b)||++t>60) return; setTimeout(go,250); })();
+})();
+</script>
+<!-- ===== /BASE LAYERS / PROJECTS GROUPING ===== -->
 
 </body></html>
