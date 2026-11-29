@@ -443,8 +443,9 @@ select,input[type="search"]{font:inherit;font-size:13px;background:var(--panel);
 .map-label-town{display:flex;align-items:center;gap:2px;font:400 9px/1 var(--display);color:#3d4560}
 .map-label-town::before{content:'';width:3.5px;height:3.5px;border-radius:50%;background:#555;flex-shrink:0}
 /* chart panel overlay */
-.cpanel-toggle{position:absolute;top:46px;left:10px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.15);font:500 11px/1 var(--display);padding:5px 10px;cursor:pointer;color:var(--ink-2);display:flex;align-items:center;gap:4px;white-space:nowrap}
-.cpanel-toggle:hover{color:var(--ink);border-color:var(--ink-3)}
+.cpanel-toggle{position:absolute;top:46px;left:10px;z-index:5;background:var(--panel);border:1.5px solid var(--accent);border-radius:8px;box-shadow:0 2px 9px rgba(0,0,0,.18);font:650 12px/1 var(--display);padding:8px 13px;cursor:pointer;color:var(--accent);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cpanel-toggle:hover{background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:0 4px 15px rgba(0,0,0,.26)}
+.cpanel-toggle svg{width:15px;height:15px}
 .cpanel-toggle.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .cpanel{position:absolute;top:0;left:0;right:0;bottom:0;z-index:6;background:var(--panel);display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .2s ease}
 .cpanel.open{opacity:1;pointer-events:auto}
@@ -1908,7 +1909,7 @@ host.appendChild(refPanel);
 
 /* ---- Chart panel toggle button ---- */
 const cpToggle=document.createElement('button');
-cpToggle.type='button'; cpToggle.className='cpanel-toggle'; cpToggle.innerHTML='&#9776; Chart';
+cpToggle.type='button'; cpToggle.className='cpanel-toggle'; cpToggle.title='Switch to the chart view'; cpToggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M3 20h18"/></svg> Chart view';
 host.appendChild(cpToggle);
 
 /* ---- Chart panel DOM ---- */
@@ -9369,7 +9370,7 @@ if(map){
 .ux-basic #myProj{display:none!important}
 .ux-basic #lvTog,.ux-basic .gchdr,.ux-basic .gcells,.ux-basic .gclegend,.ux-basic .lp-add,.ux-basic .cvhead{display:none!important}
 .ux-basic #lpanel .ux-adv-only{display:none!important}
-.ux-basic .cpanel-toggle,.ux-basic .ref-layers{display:none!important}
+.ux-basic .ref-layers{display:none!important}
 /* simple download: summary + table only */
 .ux-basic .dlmenu:not(.wmenu) button[role="menuitem"]:not([data-dl="pdf"]):not([data-dl="tablecsv"]):not([data-dl="demcsv"]):not([data-dl="indcsv"]):not([data-dl="csv"]){display:none!important}
 .ux-basic .dlmenu:not(.wmenu) hr{display:none!important}
@@ -10562,12 +10563,12 @@ if(map){
 (function projIntro(){
   'use strict';
   var META={
-    demo:{t:'Demography',c:'var(--g5)',kind:'Base layer',d:'The demographic base layer maps who lives where across every state, district and mukim in Malaysia. It brings together population counts and density, age structure from the young to the elderly, household numbers and average household size, ethnic composition, and measures of income and poverty. The data is drawn from the 2020 Census and the 2022 Household Income & Expenditure Survey. This is the human context the rest of the portal builds on — the denominator behind resilience scoring, child-friendliness and exposure to hazards.'},
-    sat:{t:'Satellite Layers',c:'#0891b2',kind:'Base layer',d:'The satellite base layer draws earth-observation imagery over the whole country, straight from the source sensors. It covers land surface temperature, vegetation greenness (NDVI) and tree cover, night-time lights, air quality (NO₂), surface water, and terrain as elevation and slope — sourced from Landsat, Sentinel, VIIRS and SRTM and shown as true raster layers you can read directly off the map. Each measure is also available as a derived hex indicator under the Hex toggle, so it can be aggregated cleanly to mukim, district or state and compared alongside the other projects.'},
+    demo:{t:'Demography',c:'var(--g5)',kind:'Base layer',d:'The demographic base layer maps who lives where across every state, district and mukim in Malaysia. It brings together population counts and density, age structure from the young to the elderly, household numbers and average household size, ethnic composition, and measures of income and poverty. The data is drawn from the 2020 Census and the 2022 Household Income & Expenditure Survey. This is the human context the rest of the portal builds on — the denominator behind resilience scoring, child-friendliness and exposure to hazards. Every measure can be read at state, district or mukim level and compared side by side on the map or as a ranked chart.'},
+    sat:{t:'Satellite Layers',c:'#0891b2',kind:'Base layer',d:'The satellite base layer draws earth-observation imagery over the whole country, straight from the source sensors. It covers land surface temperature, vegetation greenness (NDVI) and tree cover, night-time lights, air quality (NO₂), surface water, and terrain as elevation and slope — sourced from Landsat, Sentinel, VIIRS and SRTM and shown as true raster layers you can read directly off the map. Each measure is also available as a derived hex indicator under the Hex toggle, so it can be aggregated cleanly to mukim, district or state and compared alongside the other projects. Refreshed continuously from the same global missions, it gives a consistent nationwide view.'},
     rpi:{t:'Resilient Places Index',c:'var(--v4)',kind:'Project',d:'The Resilient Places Index scores how well each place can absorb and recover from shocks, combining four domains — social, economic, physical and climate — into a single composite index. Every district is scored on both its capacity to cope and its underlying vulnerability, and the balance between the two drives the final result. Scores can be read normalised for easy comparison across all 160 districts or as raw values, and the weighting between domains can be adjusted to reflect different priorities. It is designed to show where resilience is thinnest and where investment would do the most good.'},
-    cfc:{t:'Child Friendly Cities',c:'#7b5cd6',kind:'Project',d:'Child Friendly Cities looks at how well neighbourhoods work for children, following the UNICEF Child Friendly Cities Initiative. It combines a composite child-friendliness index with the factors behind it — the walkability of local streets, air quality from tropospheric NO₂, and an intervention-priority score that flags where improvements matter most. The layers are built on live earth-observation and mobility data, currently focused on Penang and Kuala Lumpur. The aim is to make the everyday experience of a child — getting to school, breathing clean air, moving around safely — something a city can see and plan around.'},
-    hazard:{t:'Hazard Atlas',c:'#b91c1c',kind:'Project',d:'The Hazard Atlas maps what a place is physically exposed to: flood, landslide, coastal and fire hazard, each derived from satellite imagery and terrain data. Flood and landslide susceptibility draw on elevation, slope and historical records; coastal exposure reflects low-lying shoreline; fire picks up thermal and land-cover signals. Sources include the JRC global flood datasets, SRTM terrain and MODIS observations. Read together, the layers show where the ground itself puts people and assets at risk — the starting point for adaptation and emergency planning.'},
-    heritage:{t:'Warisan',c:'#9a3412',kind:'Project · Heritage',d:'Warisan maps where Malaysia’s declared national heritage sites are — the buildings, archaeological sites and natural heritage formally recognised under the National Heritage Act. It brings these designations onto the same map as population, resilience and hazard, so heritage can be read in its wider context rather than in isolation. That makes it possible to see which heritage sits in dense urban areas, which lies in the path of flood or coastal risk, and where conservation and development pressures meet. It is the foundation for the more analytical heritage work to come.'}
+    cfc:{t:'Child Friendly Cities',c:'#7b5cd6',kind:'Project',d:'Child Friendly Cities looks at how well neighbourhoods work for children, following the UNICEF Child Friendly Cities Initiative. It combines a composite child-friendliness index with the factors behind it — the walkability of local streets, air quality from tropospheric NO₂, and an intervention-priority score that flags where improvements matter most. The layers are built on live earth-observation and mobility data, currently focused on Penang and Kuala Lumpur. The aim is to make the everyday experience of a child — getting to school, breathing clean air, moving around safely — something a city can see and plan around. Scores sit on the same hex grid used across the portal, so they can be weighed against resilience and hazard.'},
+    hazard:{t:'Hazard Atlas',c:'#b91c1c',kind:'Project',d:'The Hazard Atlas maps what a place is physically exposed to: flood, landslide, coastal and fire hazard, each derived from satellite imagery and terrain data. Flood and landslide susceptibility draw on elevation, slope and historical records; coastal exposure reflects low-lying shoreline; fire picks up thermal and land-cover signals. Sources include the JRC global flood datasets, SRTM terrain and MODIS observations. Read together, the layers show where the ground itself puts people and assets at risk — the starting point for adaptation and emergency planning. Each hazard can be viewed on its own or combined, and overlaid on resilience to find where danger meets the most vulnerable communities.'},
+    heritage:{t:'Warisan',c:'#9a3412',kind:'Project · Heritage',d:'Warisan maps where Malaysia’s declared national heritage sites are — the buildings, archaeological sites and natural heritage formally recognised under the National Heritage Act. It brings these designations onto the same map as population, resilience and hazard, so heritage can be read in its wider context rather than in isolation. That makes it possible to see which heritage sits in dense urban areas, which lies in the path of flood or coastal risk, and where conservation and development pressures meet. It is the foundation for the more analytical heritage work to come. Sites can be explored one by one or aggregated to mukim, district and state.'}
   };
   var MAPICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg>';
   var CHARTICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-5"/><path d="M13 17V8"/><path d="M18 17v-3"/></svg>';
@@ -10641,25 +10642,9 @@ if(map){
         }catch(e2){}
         hide();
       } else if(a==='charts'){
-        /* take the user to the project's chart / data view */
-        function okv(e){ return e&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>2; }
-        try{ var ap=(typeof activeProject!=='undefined')?activeProject:null;
-          var cls={demo:'demo-det',sat:'sat-det',rpi:'rpi-det',cfc:'cfc-det',hazard:'hazard-det',heritage:'heritage-det'}[ap];
-          var det=cls?document.querySelector('#lpanel details.hdr.'+cls):null;
-          var hasData=['#detail','#demoDetail','#statBox'].some(function(s){return okv(document.querySelector(s));});
-          if(det){ if(!det.open) det.open=true;
-            if(!hasData){ var cell=det.querySelector('.lrow .gc.ok'); if(cell) cell.click(); }
-          }
-        }catch(e4){}
+        /* take the user straight to the project's chart screen */
         hide();
-        setTimeout(function(){
-          try{
-            var t=['#detail','#demoDetail','#statBox'].map(function(s){return document.querySelector(s);}).filter(okv)[0];
-            if(!t){ var tb=document.getElementById('tbl'); if(tb&&okv(tb)) t=tb.closest('.card')||tb; }
-            if(!t){ var li=document.getElementById('layerInfo'); if(okv(li)) t=li; }
-            if(t&&t.scrollIntoView) t.scrollIntoView({behavior:'smooth',block:'start'});
-          }catch(e5){}
-        },340);
+        try{ var tgl=document.querySelector('.cpanel-toggle'); if(tgl) tgl.click(); }catch(e4){}
       } else if(a==='go'){ hide(); }
     });
     return true;
