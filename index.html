@@ -10587,27 +10587,27 @@ if(map){
 <script id="grp-script">
 (function group(){
   'use strict';
-  var BASE=['demo','sat'], PROJ=['rpi','cfc','hazard','heritage'];
+  var BASE=['demo','sat'], PROJ=['rpi','cvi','cfc','hazard','heritage'];
   function sel(k){ return '.'+k+'-det'; }
-  function lpGo(){
+  function lpGo(force){
     var lp=document.getElementById('lpanel'); if(!lp) return false;
     var dets=BASE.concat(PROJ).map(function(k){ return lp.querySelector(sel(k)); });
-    if(dets.some(function(x){ return !x; })) return false;
+    if(!force && dets.some(function(x){ return !x; })) return false;
     if(lp.querySelector('.lp-group')) return true;
     var anchor=lp.querySelector('.gclegend')||null;
     function place(node){ if(anchor) lp.insertBefore(node,anchor); else lp.appendChild(node); }
     function lbl(t,first){ var d=document.createElement('div'); d.className='lp-group'+(first?' first':''); d.textContent=t; return d; }
     place(lbl('Base layers',true));
-    BASE.forEach(function(k){ place(lp.querySelector(sel(k))); });
+    BASE.forEach(function(k){ var n=lp.querySelector(sel(k)); if(n) place(n); });
     place(lbl('Projects',false));
-    PROJ.forEach(function(k){ place(lp.querySelector(sel(k))); });
+    PROJ.forEach(function(k){ var n=lp.querySelector(sel(k)); if(n) place(n); });
     var h=lp.querySelector('.lp-h'); if(h) h.style.display='none';
     return true;
   }
-  function railGo(){
+  function railGo(force){
     var grid=document.getElementById('fdProjects'); if(!grid) return false;
     var cards={}; grid.querySelectorAll('[data-proj]').forEach(function(c){ cards[c.dataset.proj]=c; });
-    if(BASE.concat(PROJ).some(function(k){ return !cards[k]; })) return false;
+    if(!force && BASE.concat(PROJ).some(function(k){ return !cards[k]; })) return false;
     if(grid.querySelector('.fd-railgroup')) return true;
     [['Base layers',BASE],['Projects',PROJ]].forEach(function(g){
       var lab=document.createElement('div'); lab.className='fd-railgroup'; lab.textContent=g[0]; grid.appendChild(lab);
@@ -10615,7 +10615,7 @@ if(map){
     });
     return true;
   }
-  var t=0; (function go(){ var a=lpGo(), b=railGo(); if((a&&b)||++t>60) return; setTimeout(go,250); })();
+  var t=0; (function go(){ var last=t>=60; var a=lpGo(last), b=railGo(last); if((a&&b)||t++>=60) return; setTimeout(go,250); })();
 })();
 </script>
 <!-- ===== /BASE LAYERS / PROJECTS GROUPING ===== -->
