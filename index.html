@@ -10893,4 +10893,130 @@ if(map){
 </script>
 <!-- ===== /DEEP LINK ===== -->
 
+<!-- ===== WEIGHT SENSITIVITY ===== -->
+<style id="wsens-styles">
+#wSens{border-top:1px solid var(--line);margin-top:8px;padding-top:9px}
+#wSens .ws-h{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px}
+#wSens .ws-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:6px}
+#wSens .ws-c{background:var(--bg-2,var(--bg));border:1px solid var(--line);border-radius:5px;padding:5px 7px}
+#wSens .ws-v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+#wSens .ws-l{font-size:10.5px;color:var(--ink-2);line-height:1.25;margin-top:1px}
+#wSens .ws-note{font-size:11.5px;color:var(--ink-2);line-height:1.4}
+#wSens .ws-mover{font-size:11.5px;line-height:1.4;margin-top:4px}
+#wSens .ws-mover b{font-variant-numeric:tabular-nums}
+#wSens[data-state="equal"] .ws-grid{opacity:.45}
+</style>
+<script id="wsens-script">
+/* How much does a reweighting actually move the ranking?
+   The v1.0 weighting note asks for exactly this test - "test how stable the
+   rankings are when domain weights move within a set band" - and the Weights
+   menu shows new ranks without showing how far anything travelled.
+
+   Appended: adds a panel to the existing menu and an extra listener on the
+   existing slider events. Nothing already there is replaced or rebound. */
+(function(){
+  function pearson(a, b){
+    var n = a.length; if (n < 3) return null;
+    var ma = 0, mb = 0, i;
+    for (i = 0; i < n; i++){ ma += a[i]; mb += b[i]; }
+    ma /= n; mb /= n;
+    var sa = 0, sb = 0, sab = 0, da, db;
+    for (i = 0; i < n; i++){
+      da = a[i] - ma; db = b[i] - mb;
+      sa += da * da; sb += db * db; sab += da * db;
+    }
+    return (sa && sb) ? sab / Math.sqrt(sa * sb) : null;
+  }
+
+  function measure(){
+    /* published rank from M.rank_core, current rank from RANKW, which
+       rebuildRanks() has already refreshed by the time this runs */
+    if (typeof rows === 'undefined' || typeof M === 'undefined') return null;
+    var cur = (typeof RANKW !== 'undefined' && RANKW) ? RANKW.district : null;
+    var pub = [], now = [], shifts = [], worst = null, i, r, p, c, d;
+    for (i = 0; i < rows.length; i++){
+      r = rows[i];
+      p = M.rank_core ? M.rank_core[r.code] : null;
+      if (p == null) continue;
+      c = (cur && cur[r.code] != null) ? cur[r.code] : p;
+      pub.push(p); now.push(c);
+      d = Math.abs(c - p);
+      shifts.push(d);
+      if (!worst || d > worst.d) worst = { d: d, name: r.district || r.code, from: p, to: c };
+    }
+    if (!pub.length) return null;
+    shifts.sort(function(x, y){ return x - y; });
+    var mid = shifts.length >> 1;
+    return {
+      n: pub.length,
+      rho: pearson(pub, now),
+      median: shifts.length % 2 ? shifts[mid] : (shifts[mid - 1] + shifts[mid]) / 2,
+      max: shifts[shifts.length - 1],
+      over10: shifts.filter(function(x){ return x > 10; }).length,
+      worst: worst
+    };
+  }
+
+  function render(el){
+    var m;
+    try { m = measure(); } catch (e) { return; }
+    if (!m) return;
+    var eq = (typeof wEqual === 'function') ? wEqual() : false;
+    el.dataset.state = eq ? 'equal' : 'custom';
+    var rho = m.rho == null ? '--' : m.rho.toFixed(3);
+    el.innerHTML =
+      '<div class="ws-h">Effect on the ranking</div>' +
+      '<div class="ws-grid">' +
+        '<div class="ws-c"><div class="ws-v">' + rho + '</div>' +
+          '<div class="ws-l">correlation with the published rank</div></div>' +
+        '<div class="ws-c"><div class="ws-v">' + m.median + '</div>' +
+          '<div class="ws-l">median places moved, of ' + m.n + '</div></div>' +
+        '<div class="ws-c"><div class="ws-v">' + m.over10 + '</div>' +
+          '<div class="ws-l">districts moving more than 10</div></div>' +
+      '</div>' +
+      (eq
+        ? '<div class="ws-note">These are the published weights, so nothing has moved. ' +
+          'Drag a slider to see how far the ranking travels.</div>'
+        : '<div class="ws-mover">Largest move: <b>' + m.worst.name + '</b>, ' +
+          m.worst.from + ' to ' + m.worst.to + ' (<b>' + m.worst.d + '</b> places).</div>' +
+          '<div class="ws-note">' + verdict(m) + '</div>');
+  }
+
+  function verdict(m){
+    if (m.rho == null) return '';
+    if (m.rho >= 0.998 && m.max <= 5) return 'Nothing meaningful has moved. These weights are barely doing anything.';
+    if (m.rho >= 0.99) return 'A stable ranking: the order holds, with movement at the margins.';
+    if (m.rho >= 0.95) return 'A material reordering. Worth checking whether the districts that moved are the ones you would expect.';
+    return 'A different ranking, not a variant of the published one. Treat any comparison with the published index carefully.';
+  }
+
+  var tries = 0;
+  (function go(){
+    var menu = document.getElementById('wMenu'),
+        host = document.getElementById('wRows'),
+        act  = menu ? menu.querySelector('.wact') : null;
+    if (!menu || !host || typeof rows === 'undefined' || !rows.length) {
+      if (tries++ < 80) return setTimeout(go, 250);
+      return;
+    }
+    if (document.getElementById('wSens')) return;
+    var el = document.createElement('div');
+    el.id = 'wSens';
+    /* above the reset button, below the existing tip */
+    if (act) menu.insertBefore(el, act); else menu.appendChild(el);
+
+    /* the menu's own listener runs first and calls rebuildRanks(), so by the
+       time this fires RANKW is current */
+    var redraw = function(){ render(el); };
+    host.addEventListener('input', redraw);
+    var rst = document.getElementById('wReset');
+    if (rst) rst.addEventListener('click', function(){ setTimeout(redraw, 0); });
+    var btn = document.getElementById('wBtn');
+    if (btn) btn.addEventListener('click', function(){ setTimeout(redraw, 0); });
+    redraw();
+  })();
+})();
+</script>
+<!-- ===== /WEIGHT SENSITIVITY ===== -->
+
 </body></html>
