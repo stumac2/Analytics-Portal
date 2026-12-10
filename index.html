@@ -10786,4 +10786,111 @@ if(map){
 </script>
 <!-- ===== /PROJECT INTRO ===== -->
 
+<!-- ===== DEEP LINK (?layer=) ===== -->
+<style id="dl-styles">
+#lpanel .lrow.dl-flash{animation:dlFlash 2.4s ease-out 1}
+@keyframes dlFlash{0%,22%{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}100%{background:transparent;box-shadow:none}}
+</style>
+<script id="dl-script">
+/* Open the portal on a named layer: ?layer=<portal_layer_id>
+   The Data Atlas links out this way, so a catalogue record lands on its own
+   layer instead of the front door.
+
+   This drives the panel by clicking the row's level cell - the same gesture a
+   user makes - rather than calling activateLayerRow directly. Going through
+   the real handler means the deep link behaves exactly like a click, including
+   whatever else is wired to it, and keeps working if that path changes. */
+(function(){
+  var want = new URLSearchParams(location.search).get('layer')
+          || (location.hash.match(/^#layer=([^&]+)/) || [])[1];
+  if (!want) return;
+  try { want = decodeURIComponent(want); } catch (e) {}
+
+  /* Catalogue ids and panel source keys differ by a prefix for two families:
+     ind_<col> is stored as <col>, demo_<k> as <k>. hx_ and mk_ match as-is. */
+  function candidates(id){
+    var c = [id];
+    if (id.indexOf('ind_')  === 0) c.push(id.slice(4));
+    if (id.indexOf('demo_') === 0) c.push(id.slice(5));
+    if (/^rpi_(state|district|mukim)$/.test(id)) c.push('RPI_core');
+    return c;
+  }
+  function levels(id){
+    var m = id.match(/^rpi_(state|district|mukim)$/);
+    return m ? [m[1]] : ['hex', 'district', 'mukim', 'state'];
+  }
+
+  /* Resolve against the rendered rows, not LROWS directly: LROWS keeps entries
+     for panels that were later re-rendered, so its indices run ahead of the
+     DOM and a row looked up by index can be one that no longer exists. */
+  function findRow(id){
+    var cands = candidates(id), lvs = levels(id);
+    var rows = document.querySelectorAll('#lpanel .lrow');
+    for (var li = 0; li < lvs.length; li++){
+      for (var i = 0; i < rows.length; i++){
+        var r = LROWS[+rows[i].dataset.r]; if (!r) continue;
+        var s = r.src && r.src[lvs[li]];
+        if (s && cands.indexOf(s.k) !== -1) return { el: rows[i], lv: lvs[li] };
+      }
+    }
+    return null;
+  }
+  function findSat(id){
+    try { return document.querySelector('#lpanel [data-k="' + CSS.escape(id) + '"]'); }
+    catch (e) { return null; }
+  }
+  function openAncestors(el){
+    for (var p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+  }
+  function reveal(el){
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    el.classList.add('dl-flash');
+    setTimeout(function(){ el.classList.remove('dl-flash'); }, 2600);
+  }
+  function skipFrontDoor(){
+    var fd = document.getElementById('fd');
+    if (!fd || fd.classList.contains('gone')) return;
+    var skip = fd.querySelector('.fd-skip');
+    if (skip) skip.click();
+  }
+
+  var tries = 0;
+  (function go(){
+    if (typeof LROWS === 'undefined' || !document.querySelector('#lpanel .lrow')) {
+      if (tries++ < 80) return setTimeout(go, 250);
+      return;
+    }
+    skipFrontDoor();
+    /* let the front door finish getting out of the way before the panel moves */
+    setTimeout(function(){
+      var hit = findRow(want);
+      if (hit) {
+        openAncestors(hit.el);
+        setTimeout(function(){
+          var cell = hit.el.querySelector('.gc.ok[data-g="' + hit.lv + '"]')
+                  || hit.el.querySelector('.gc.ok');
+          if (cell) cell.click();
+          else hit.el.querySelector('.lbtn') && hit.el.querySelector('.lbtn').click();
+          reveal(hit.el);
+        }, 250);
+        return;
+      }
+      var sat = findSat(want);
+      if (sat) {
+        openAncestors(sat);
+        setTimeout(function(){
+          sat.click();
+          reveal(sat.closest('.lrow') || sat);
+        }, 250);
+        return;
+      }
+      /* Boundaries and mukim RPI have no row of their own. The map with the
+         front door out of the way is the right place to land, so stop here
+         rather than guess at a layer. */
+    }, 600);
+  })();
+})();
+</script>
+<!-- ===== /DEEP LINK ===== -->
+
 </body></html>
