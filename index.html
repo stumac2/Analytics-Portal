@@ -11073,4 +11073,72 @@ if(map){
 </script>
 <!-- ===== /DOSM DISTRICT LAYERS ===== -->
 
+<!-- ===== PROVENANCE FOR THE v1.1 ADDITIONS ===== -->
+<script id="prov-v11-script">
+/* PROV carried exactly 40 entries - the v1.0 scored set - so every indicator
+   brought in by the v1.1 decisions had no stated source, reference year,
+   published geography or rationale. That is 10 of 36, and it is the set a
+   reviewer would most want to inspect, because it is the newest.
+
+   Each entry below is transcribed from the layer's own GUIDE text in this
+   file. Nothing is inferred: where GUIDE states no reference period, the year
+   field says so rather than carrying a plausible date. Those four should be
+   established from the Earth Engine scripts that produced them before v1.1
+   is published.
+
+   Shape matches the existing entries: [source, year, geography, capacity, why]. */
+(function(){
+  var ADD = {
+    'cli_mean_temp_C':
+      ['ERA5-Land, 2 m air temperature, 2013-2023 mean', '2013-23',
+       'District (ERA5-Land grid, about 9 km)', 0,
+       'Baseline heat. Replaces the station-interpolated version, which agreed with this one at only 0.535.'],
+    'cli_wettest_month_mm':
+      ['CHIRPS v2.0, wettest-month precipitation', '1981-2023',
+       'District (CHIRPS grid, about 5 km)', 0,
+       'Peak rainfall intensity. Replaces the station version, which agreed at only 0.388.'],
+    'cli_precip_stddev_mm':
+      ['Derived from CHIRPS v2.0: standard deviation of annual precipitation', '1981-2023',
+       'District (CHIRPS grid, about 5 km)', 0,
+       'Year-to-year rainfall variability, from a gridded product rather than three weighted stations.'],
+    'cli_flood_susceptibility':
+      ['Google Earth Engine composite: SRTM elevation, slope, topographic wetness index, land cover and hydrology',
+       'not stated in GUIDE', 'District', 0,
+       'Modelled flood hazard. The index held no flood measure at all before v1.1.'],
+    'cli_flood_events':
+      ['JRC Global Surface Water flood occurrence, supplemented with Sentinel-1 SAR flood extent',
+       'not stated in GUIDE', 'District', 0,
+       'Observed flood history, which is distinct from modelled susceptibility.'],
+    'cli_landslide_susceptibility':
+      ['NASA Global Landslide Susceptibility Map, with SRTM slope', 'not stated in GUIDE',
+       'District', 0,
+       'Malaysia’s second major geophysical hazard, also absent before v1.1.'],
+    'cli_uhi_anomaly_C':
+      ['Derived from Landsat land surface temperature: district mean minus rural baseline',
+       'not stated in GUIDE', 'District', 0,
+       'Urban heat island intensity. The most additive column in the full set, correlating 0.20 with its nearest scored neighbour.'],
+    'cli_burn_count':
+      ['MODIS and VIIRS active fire products (MCD14ML, VNP14IMGML)', '2020-23',
+       'District', 0,
+       'Fire exposure. This is the full-coverage member of the pair; the per-hex version reaches only 19 districts.'],
+    'phy_jrc_occurrence':
+      ['JRC Global Surface Water Explorer, occurrence band', '1984-2021',
+       'District', 0,
+       'Surface water presence, independent of observed flood events.'],
+    'phy_travel_health_min':
+      ['Oxford / Malaria Atlas Project, Accessibility to Healthcare 2020, motorised travel time',
+       '2020', 'District (raster, about 1 km)', 0,
+       'Travel time to healthcare. Replaces the two 10 km distance thresholds, which correlated 0.819 with each other.']
+  };
+  function go(){
+    if (typeof PROV === 'undefined') return setTimeout(go, 200);
+    try {
+      Object.keys(ADD).forEach(function(k){ if (!PROV[k]) PROV[k] = ADD[k]; });
+    } catch (e) {}
+  }
+  go();
+})();
+</script>
+<!-- ===== /PROVENANCE FOR THE v1.1 ADDITIONS ===== -->
+
 </body></html>
