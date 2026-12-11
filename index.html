@@ -4063,6 +4063,14 @@ function paint(){
     else if(isStateInd(indKey)) note.innerHTML='<span class="statenote">state-level indicator</span>';
     else if(byState) note.innerHTML='<span class="statenote">population-weighted</span>';
     else note.textContent='';
+    /* The mukim branch below burns literal hex into the swatches. Nothing used
+       to put the custom properties back, so once a mukim geographic layer had
+       been shown every later legend kept that palette while the map painted
+       from data-ramp - the Urban Form gold map under a green legend. Restore
+       the variables first; the mukim branch may then override them. */
+    document.querySelectorAll('.ramp i').forEach((el,idx)=>{
+      el.style.background='var(--s'+(idx+1)+')';
+    });
     /* override legend for mukim geographic layers */
     if(geoMode==='mukim' && mkLayerKey!=='rpi' && (MKGEO || (typeof MKRPI_LAYERS!=='undefined' && MKRPI_LAYERS[mkLayerKey]))){
       const gm=MKLAYERS[mkLayerKey]||MKRPI_LAYERS[mkLayerKey];
