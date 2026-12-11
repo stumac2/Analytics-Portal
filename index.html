@@ -11457,13 +11457,14 @@ if(map){
         Object.keys(IND).forEach(function(code){
           if (sc[code] != null) IND[code][key] = sc[code];
         });
-        var label = key.replace(/^uf_/, '');
-        if (M.meta[m.domain] && !M.meta[m.domain].some(function(e){ return e[0] === label; })) {
-          M.meta[m.domain].push([label, m.title, 0]);
-        }
         if (M.units) M.units[key] = [m.unit, m.dec, m.worse];
         if (M.short) M.short[key] = m.short;
       });
+      /* These are NOT registered in M.meta. A layer picked out of M.meta[domain]
+         resolves to 'ind:' + M.pref[domain] + suffix, so a row filed under
+         Physical would be looked up as phy_share_terrace while the values live
+         under uf_share_terrace - a dropdown entry that paints an empty map.
+         They get their own sidebar group instead; see urban-form-group-script. */
     } catch (e) { /* leave the portal exactly as it was */ }
   }
   go();
@@ -11722,5 +11723,74 @@ if(map){
 #projIntro .pi-kind{text-transform:none;letter-spacing:.005em;font-size:12px}
 </style>
 <!-- ===== /PROJECT INTRO: KIND LABEL ===== -->
+
+
+<!-- ===== URBAN FORM: BASE LAYER GROUP ===== -->
+<script id="urban-form-group-script">
+/* Urban Form as a real base-layer group, alongside Demography and Satellite
+   Layers, rather than eight orphan keys in IND that nothing renders.
+
+   Built at runtime because the sidebar is emitted as one HTML string by
+   buildPanel(), which runs before this block and cannot be edited without
+   rewriting markup that predates this session. The portal's own row builder
+   (lrowHtml) and source parser (srcOf) are globals, so the rows here are the
+   same objects the rest of the panel uses, registered in the same LROWS array
+   and driven by the same click handling.
+
+   District only. The values are derived from Census 2020 and NAPIC at
+   administrative-district level and were never rolled up to mukim or state,
+   so those cells correctly read as unavailable rather than silently
+   inheriting a district figure. */
+(function urbanFormGroup(){
+  'use strict';
+  var COL='#b45309';
+  var ROWS=[
+    ['uf_share_terrace','Terraced share','Terraced houses as a share of all living quarters (Census 2020)'],
+    ['uf_share_detached','Detached share','Detached houses as a share of all living quarters (Census 2020)'],
+    ['uf_share_highrise','High-rise share','Flats, apartments and condominiums as a share of all living quarters (Census 2020)'],
+    ['uf_share_longhouse','Longhouse share','Longhouses as a share of all living quarters. Concentrated in Sarawak; Pakan is 78% (Census 2020)'],
+    ['uf_formal_stock_pc','Formal stock per person','NAPIC registered residential units per person. 76 of 160 districts: NAPIC reports Sarawak by Bahagian, Kelantan by Jajahan and Kuala Lumpur by mukim'],
+    ['uf_incoming_supply','Incoming supply','Units under construction as a share of existing stock (NAPIC Q3 2026). Same 76-district limit'],
+    ['uf_lq_growth','Living quarters growth','Living quarters in 2020 as a multiple of 2010. 144 of 160 districts; missing where a district had no 2010 counterpart'],
+    ['uf_vacancy','Vacancy rate','Vacant housing units as a share of living quarters (Census 2020). Not scored in the index: the census reasons mix holiday homes with abandonment, so Cameron Highlands and rural Sarawak both rank high for opposite reasons']
+  ];
+
+  function build(){
+    if (document.querySelector('.uf-det')) return true;
+    var sat=document.querySelector('#lpanel .sat-det');
+    if (!sat || typeof lrowHtml!=='function' || typeof srcOf!=='function') return false;
+    if (typeof IND==='undefined' || !IND) return false;
+    var any=Object.keys(IND).some(function(c){ return IND[c].uf_share_terrace!=null; });
+    if (!any) return false;
+
+    var h='<details class="hdr uf-det"><summary><span class="dot" style="background:'+COL+'"></span>'
+        + 'Urban Form<span class="chev">\u25b6</span></summary><div class="sublist">';
+    ROWS.forEach(function(r){
+      h+=lrowHtml({ label:r[1], title:r[2], proj:'uf',
+        src:{ hex:null, mukim:null, district:srcOf('ind:'+r[0]), state:null } });
+    });
+    h+='</div></details>';
+
+    var wrap=document.createElement('div');
+    wrap.innerHTML=h;
+    var det=wrap.firstChild;
+    sat.parentNode.insertBefore(det, sat.nextSibling);
+
+    /* match the behaviour of the other groups: opening one closes the rest */
+    det.addEventListener('toggle', function(){
+      if(!det.open) return;
+      document.querySelectorAll('#lpanel details.hdr').forEach(function(d){
+        if(d!==det) d.open=false;
+      });
+    });
+    return true;
+  }
+
+  var n=0;
+  var t=setInterval(function(){ if(build() || ++n>100) clearInterval(t); }, 250);
+  build();
+})();
+</script>
+<!-- ===== /URBAN FORM: BASE LAYER GROUP ===== -->
 
 </body></html>
