@@ -11555,4 +11555,119 @@ if(map){
 </script>
 <!-- ===== /METHOD CARD: v1.2 ===== -->
 
+
+<!-- ===== FRONT DOOR: DATA ATLAS / ANALYTICS PORTAL FORK ===== -->
+<style id="fd-atlas-styles">
+.fd-sec.fd-fork .fd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.fd-sec.fd-fork .fd-grid{grid-template-columns:1fr}}
+.fd-fork .fd-card{display:flex;flex-direction:column;border-top:3px solid var(--fc);cursor:default}
+.fd-fork .fd-kick{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--fc);
+  margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.fd-fork .fd-here{font-weight:500;letter-spacing:0;color:var(--ink-2);
+  border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px}
+.fd-fork .fd-card h3{font-family:var(--display);font-size:19px;margin:0 0 7px;color:var(--ink)}
+.fd-fork .fd-card p.fd-what{font-size:14px;line-height:1.5;color:var(--ink-2);margin:0 0 14px}
+.fd-fork .fd-card ul{list-style:none;margin:0 0 18px;padding:0;flex:1}
+.fd-fork .fd-card li{position:relative;padding-left:16px;margin:0 0 8px;font-size:13px;
+  line-height:1.45;color:var(--ink-2)}
+.fd-fork .fd-card li:before{content:'';position:absolute;left:0;top:6px;width:5px;height:5px;
+  border-radius:50%;background:var(--fc)}
+.fd-fork .fd-cta{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  width:100%;box-sizing:border-box;font:inherit;font-weight:700;font-size:14px;
+  background:var(--fc);color:var(--on-accent,#fff);border:none;border-radius:10px;
+  padding:11px 18px;cursor:pointer;text-decoration:none}
+.fd-fork .fd-cta:hover{filter:brightness(1.08)}
+#fdAtlasTop{font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);background:none;
+  border:none;cursor:pointer;text-decoration:none;white-space:nowrap;padding:4px 2px}
+#fdAtlasTop:hover{color:var(--ink)}
+</style>
+<script id="fd-atlas-script">
+/* The front door sold the portal and never mentioned the Data Atlas, so anyone
+   arriving here had no idea the catalogue existed. The catalogue already links
+   this way; this is the return leg, plus the fork the two of them make.
+
+   Injected as a section into the existing front door rather than shown as a
+   second overlay in front of it - #fd is already the landing page, and
+   stacking another modal on top would mean two dismissals before the map.
+   Placed directly under the hero, so the choice is above the fold on a laptop.
+
+   Appended block: it adds one section and one header link to #fd and changes
+   nothing already on the page. */
+(function fdAtlas(){
+  'use strict';
+  var ATLAS='https://stumac2.github.io/tc-data-catalogue/';
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  var CARDS=[
+    { c:'#00A37A', kick:'The catalogue', h:'Data Atlas', here:false,
+      what:'What data Think City holds, where it came from, and whether you are '
+         + 'allowed to use it. Start here when you need a source, not a map.',
+      li:['200+ datasets, searchable by theme, geography and keyword',
+          'Source, licence, reference period and update frequency on every record',
+          'Provenance and lineage — what each layer was derived from',
+          'A curator queue, so nothing publishes unreviewed'],
+      cta:'Open the Data Atlas ↗', href:ATLAS },
+    { c:'#0077B6', kick:'The mapping platform', h:'Analytics Portal', here:true,
+      what:'That data mapped, scored and compared across every state, district '
+         + 'and mukim. Start here when you need to see a place.',
+      li:['Resilient Places Index — 36 indicators, four domains, 160 districts',
+          'Hazard Atlas — flood, landslide, coastal and fire exposure',
+          'Climate Vulnerability, Child Friendly Cities and Warisan',
+          'Base layers: demography, satellite and urban form, including housing'],
+      cta:'Go to the map →', href:null }
+  ];
+
+  function section(){
+    var sec=document.createElement('section');
+    sec.className='fd-sec fd-fork';
+    sec.id='fdFork';
+    var cards=CARDS.map(function(c){
+      var cta = c.href
+        ? '<a class="fd-cta" href="'+esc(c.href)+'" target="_blank" rel="noopener">'+esc(c.cta)+'</a>'
+        : '<button type="button" class="fd-cta" data-fd="map">'+esc(c.cta)+'</button>';
+      return '<div class="fd-card" style="--fc:'+esc(c.c)+'">'
+        + '<p class="fd-kick">'+esc(c.kick)
+        +   (c.here?'<span class="fd-here">You are here</span>':'')+'</p>'
+        + '<h3>'+esc(c.h)+'</h3>'
+        + '<p class="fd-what">'+esc(c.what)+'</p>'
+        + '<ul>'+c.li.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
+        + cta + '</div>';
+    }).join('');
+    sec.innerHTML='<h2>Two ways in</h2>'
+      + '<p class="fd-sub">The Data Atlas tells you what exists and whether you can '
+      + 'use it. The Analytics Portal puts it on a map. Most work starts in one and '
+      + 'ends in the other.</p>'
+      + '<div class="fd-grid">'+cards+'</div>';
+    return sec;
+  }
+
+  function topLink(){
+    var top=document.querySelector('#fd .fd-top');
+    if(!top || document.getElementById('fdAtlasTop')) return !!document.getElementById('fdAtlasTop');
+    var a=document.createElement('a');
+    a.id='fdAtlasTop'; a.href=ATLAS; a.target='_blank'; a.rel='noopener';
+    a.textContent='Data Atlas ↗';
+    a.title='The data catalogue — what we hold and where it came from';
+    var skip=top.querySelector('.fd-skip');
+    if(skip) top.insertBefore(a, skip); else top.appendChild(a);
+    return true;
+  }
+
+  function inject(){
+    if(document.getElementById('fdFork')) return true;
+    var hero=document.querySelector('#fd .fd-hero');
+    if(!hero || !hero.parentNode) return false;
+    hero.parentNode.insertBefore(section(), hero.nextSibling);
+    topLink();
+    return true;
+  }
+
+  var n=0, t=setInterval(function(){ if(inject() || ++n>80) clearInterval(t); }, 200);
+  if(document.readyState!=='loading') inject();
+  else document.addEventListener('DOMContentLoaded', inject);
+})();
+</script>
+<!-- ===== /FRONT DOOR: DATA ATLAS / ANALYTICS PORTAL FORK ===== -->
+
 </body></html>
