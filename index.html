@@ -11452,19 +11452,28 @@ if(map){
     }
     if (M.short && M.short.uf_share_terrace) return;
     try {
+      /* The portal ties an 'ind:' key to a domain: it is M.pref[domain] plus a
+         suffix registered in M.meta[domain], and the paint path looks the key
+         up that way. A key outside that convention sets indKey and then throws
+         when the lookup comes back undefined, which is what happened when
+         these were stored as uf_* and filed under Physical as share_terrace.
+         So they are stored as phy_uf_* and registered with the suffix uf_*,
+         which resolves correctly and keeps them identifiable as urban form.
+         They appear in the Physical indicator list as a result; the Urban Form
+         sidebar group in urban-form-group-script is the intended way in. */
       Object.keys(NEW.meta).forEach(function(key){
         var m = NEW.meta[key], sc = NEW.data[key].score;
+        var suffix = key.replace(/^uf_/, 'uf_');          /* uf_share_terrace */
+        var full   = (M.pref && M.pref[m.domain] ? M.pref[m.domain] : 'phy_') + suffix;
         Object.keys(IND).forEach(function(code){
-          if (sc[code] != null) IND[code][key] = sc[code];
+          if (sc[code] != null) IND[code][full] = sc[code];
         });
-        if (M.units) M.units[key] = [m.unit, m.dec, m.worse];
-        if (M.short) M.short[key] = m.short;
+        if (M.meta[m.domain] && !M.meta[m.domain].some(function(e){ return e[0] === suffix; })) {
+          M.meta[m.domain].push([suffix, m.title, 0]);
+        }
+        if (M.units) M.units[full] = [m.unit, m.dec, m.worse];
+        if (M.short) M.short[full] = m.short;
       });
-      /* These are NOT registered in M.meta. A layer picked out of M.meta[domain]
-         resolves to 'ind:' + M.pref[domain] + suffix, so a row filed under
-         Physical would be looked up as phy_share_terrace while the values live
-         under uf_share_terrace - a dropdown entry that paints an empty map.
-         They get their own sidebar group instead; see urban-form-group-script. */
     } catch (e) { /* leave the portal exactly as it was */ }
   }
   go();
@@ -11760,14 +11769,14 @@ if(map){
     var sat=document.querySelector('#lpanel .sat-det');
     if (!sat || typeof lrowHtml!=='function' || typeof srcOf!=='function') return false;
     if (typeof IND==='undefined' || !IND) return false;
-    var any=Object.keys(IND).some(function(c){ return IND[c].uf_share_terrace!=null; });
+    var any=Object.keys(IND).some(function(c){ return IND[c].phy_uf_share_terrace!=null; });
     if (!any) return false;
 
     var h='<details class="hdr uf-det"><summary><span class="dot" style="background:'+COL+'"></span>'
         + 'Urban Form<span class="chev">\u25b6</span></summary><div class="sublist">';
     ROWS.forEach(function(r){
-      h+=lrowHtml({ label:r[1], title:r[2], proj:'uf',
-        src:{ hex:null, mukim:null, district:srcOf('ind:'+r[0]), state:null } });
+      h+=lrowHtml({ label:r[1], title:r[2], proj:'rpi',
+        src:{ hex:null, mukim:null, district:srcOf('ind:phy_'+r[0]), state:null } });
     });
     h+='</div></details>';
 
