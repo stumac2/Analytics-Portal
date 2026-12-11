@@ -11863,4 +11863,77 @@ if(map){
 </script>
 <!-- ===== /DEEP LINK: #map ===== -->
 
+
+<!-- ===== URBAN FORM: INTRO CARD ===== -->
+<script id="uf-intro-script">
+/* The other groups show an intro card when you open them. Urban Form could not
+   join that mechanism: proj-intro-script keeps its META table and show() inside
+   a closure with nothing exposed, and it fires on a change of activeProject,
+   which opening a base-layer group does not cause.
+
+   So this renders into the same #projIntro element, with the same classes, on
+   the group's own toggle. It does not race the original: that one only renders
+   when activeProject changes, and opening this group does not change it. Their
+   global handler, which hides the card as soon as a layer row is clicked,
+   applies to this card too, which is the behaviour we want.
+
+   The pi-split columns are deliberately left out. Their buttons resolve a
+   target from a map keyed by project name, and Urban Form is not in it, so the
+   buttons would be inert. Kind, description and the dismiss button only. */
+(function ufIntro(){
+  'use strict';
+  var COL='#b45309';
+  var DESC='Urban Form describes what the housing stock is made of, how much of '
+    + 'there is of it, how fast it is growing and how much of it stands empty. '
+    + 'Dwelling type mix, longhouse share, living-quarters growth and the '
+    + 'vacancy rate come from the 2020 Census at administrative district level. '
+    + 'Formal stock per person and incoming supply come from NAPIC, which '
+    + 'reaches only 76 of 160 districts because Sarawak is published by '
+    + 'Bahagian, Kelantan by Jajahan and Kuala Lumpur by mukim \u2014 those two '
+    + 'layers show their own coverage on the map. Nothing here is scored in any '
+    + 'index: housing form carries no resilience direction of its own, and '
+    + 'vacancy has no settled one, with Cameron Highlands ranking high on '
+    + 'holiday homes and rural Sarawak on out-migration.';
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  function card(){
+    var el=document.getElementById('projIntro');
+    if(!el) return false;
+    el.style.setProperty('--pi-c', COL);
+    el.innerHTML='<div class="pi-wrap">'
+      + '<span class="pi-kind"><span class="pi-dot"></span>Base layer</span>'
+      + '<p class="pi-desc">'+esc(DESC)+'</p>'
+      + '<div class="pi-row"><button type="button" class="pi-go" data-pi="go">'
+      + 'Explore the map \u2192</button>'
+      + '<span class="pi-hint">or tick a layer on the left to begin</span></div>'
+      + '</div>';
+    el.classList.add('on');
+    return true;
+  }
+
+  function wire(){
+    var det=document.querySelector('#lpanel .uf-det');
+    if(!det || det.dataset.ufIntro) return !!det;
+    det.dataset.ufIntro='1';
+    det.addEventListener('toggle', function(){ if(det.open) card(); });
+    /* The original's dismiss-on-row-click did not fire for this card in
+       testing, so it carries its own: picking a layer means the reading is
+       done and the card should get out of the way. */
+    det.addEventListener('click', function(e){
+      if(!e.target.closest('.lrow')) return;
+      var el=document.getElementById('projIntro');
+      if(el) el.classList.remove('on');
+    }, true);
+    return true;
+  }
+
+  var n=0;
+  var t=setInterval(function(){ if(wire() || ++n>120) clearInterval(t); }, 250);
+  wire();
+})();
+</script>
+<!-- ===== /URBAN FORM: INTRO CARD ===== -->
+
 </body></html>
