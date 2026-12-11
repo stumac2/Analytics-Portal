@@ -11563,8 +11563,6 @@ if(map){
 .fd-fork .fd-card{display:flex;flex-direction:column;border-top:3px solid var(--fc);cursor:default}
 .fd-fork .fd-kick{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--fc);
   margin:0 0 6px;display:flex;align-items:center;gap:8px}
-.fd-fork .fd-here{font-weight:500;letter-spacing:0;color:var(--ink-2);
-  border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px}
 .fd-fork .fd-card h3{font-family:var(--display);font-size:19px;margin:0 0 7px;color:var(--ink)}
 .fd-fork .fd-card p.fd-what{font-size:14px;line-height:1.5;color:var(--ink-2);margin:0 0 14px}
 .fd-fork .fd-card ul{list-style:none;margin:0 0 18px;padding:0;flex:1}
@@ -11577,9 +11575,16 @@ if(map){
   background:var(--fc);color:var(--on-accent,#fff);border:none;border-radius:10px;
   padding:11px 18px;cursor:pointer;text-decoration:none}
 .fd-fork .fd-cta:hover{filter:brightness(1.08)}
-#fdAtlasTop{font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);background:none;
-  border:none;cursor:pointer;text-decoration:none;white-space:nowrap;padding:4px 2px}
-#fdAtlasTop:hover{color:var(--ink)}
+/* The front door now forks through the two cards, so the routes that went
+   round them are closed: the original "Go straight to the map" button is
+   hidden here rather than deleted, so the markup is untouched and one line
+   brings it back. */
+#fd .fd-top .fd-skip{display:none}
+/* The front door is a fork between two products now, so naming the whole page
+   after one of them prejudges the choice. The Think City mark stays; the
+   "Analytics Portal" wordmark and its separator are hidden, not deleted. */
+#fd .fd-brand > .sep,
+#fd .fd-brand > span:last-child{display:none}
 </style>
 <script id="fd-atlas-script">
 /* The front door sold the portal and never mentioned the Data Atlas, so anyone
@@ -11600,7 +11605,7 @@ if(map){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
   var CARDS=[
-    { c:'#00A37A', kick:'The catalogue', h:'Data Atlas', here:false,
+    { c:'#00A37A', kick:'The catalogue', h:'Data Atlas',
       what:'What data Think City holds, where it came from, and whether you are '
          + 'allowed to use it. Start here when you need a source, not a map.',
       li:['200+ datasets, searchable by theme, geography and keyword',
@@ -11608,7 +11613,7 @@ if(map){
           'Provenance and lineage — what each layer was derived from',
           'A curator queue, so nothing publishes unreviewed'],
       cta:'Open the Data Atlas ↗', href:ATLAS },
-    { c:'#0077B6', kick:'The mapping platform', h:'Analytics Portal', here:true,
+    { c:'#0077B6', kick:'The mapping platform', h:'Analytics Portal',
       what:'That data mapped, scored and compared across every state, district '
          + 'and mukim. Start here when you need to see a place.',
       li:['Resilient Places Index — 36 indicators, four domains, 160 districts',
@@ -11627,8 +11632,7 @@ if(map){
         ? '<a class="fd-cta" href="'+esc(c.href)+'" target="_blank" rel="noopener">'+esc(c.cta)+'</a>'
         : '<button type="button" class="fd-cta" data-fd="map">'+esc(c.cta)+'</button>';
       return '<div class="fd-card" style="--fc:'+esc(c.c)+'">'
-        + '<p class="fd-kick">'+esc(c.kick)
-        +   (c.here?'<span class="fd-here">You are here</span>':'')+'</p>'
+        + '<p class="fd-kick">'+esc(c.kick)+'</p>'
         + '<h3>'+esc(c.h)+'</h3>'
         + '<p class="fd-what">'+esc(c.what)+'</p>'
         + '<ul>'+c.li.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
@@ -11642,24 +11646,12 @@ if(map){
     return sec;
   }
 
-  function topLink(){
-    var top=document.querySelector('#fd .fd-top');
-    if(!top || document.getElementById('fdAtlasTop')) return !!document.getElementById('fdAtlasTop');
-    var a=document.createElement('a');
-    a.id='fdAtlasTop'; a.href=ATLAS; a.target='_blank'; a.rel='noopener';
-    a.textContent='Data Atlas ↗';
-    a.title='The data catalogue — what we hold and where it came from';
-    var skip=top.querySelector('.fd-skip');
-    if(skip) top.insertBefore(a, skip); else top.appendChild(a);
-    return true;
-  }
 
   function inject(){
     if(document.getElementById('fdFork')) return true;
     var hero=document.querySelector('#fd .fd-hero');
     if(!hero || !hero.parentNode) return false;
     hero.parentNode.insertBefore(section(), hero.nextSibling);
-    topLink();
     return true;
   }
 
@@ -11669,5 +11661,42 @@ if(map){
 })();
 </script>
 <!-- ===== /FRONT DOOR: DATA ATLAS / ANALYTICS PORTAL FORK ===== -->
+
+
+<!-- ===== VERSION STAMP: DRIVE FROM M.version ===== -->
+<script id="version-stamp-script">
+/* The header stamp read "Pilot v1.0 - 29 Oct 2026" as hardcoded markup, so it
+   stayed at 1.0 through the v1.1 and v1.2 releases while the method card said
+   otherwise. The stamp is what people actually read, so it was the number that
+   mattered and the one that was wrong.
+
+   Driven from M.version from here on, with a release date per version. A
+   version with no date listed shows the version alone rather than an invented
+   date, and if M.version is missing or unrecognised the original markup is
+   left exactly as it was.
+
+   Appended block: it rewrites the text of one element and changes nothing
+   else. */
+(function versionStamp(){
+  'use strict';
+  var DATES = { '1.0':'29 Oct 2026', '1.1':'10 Dec 2026', '1.2':'11 Dec 2026' };
+  var done = false;
+  function paint(){
+    if (done) return true;
+    var el = document.querySelector('.stamp');
+    if (!el) return false;
+    var v = (typeof M !== 'undefined' && M && M.version) ? String(M.version) : null;
+    if (!v) return false;
+    var d = DATES[v];
+    el.innerHTML = '<b>Pilot v' + v + '</b>' + (d ? ' \u00b7 ' + d : '');
+    done = true;
+    return true;
+  }
+  var n = 0;
+  var t = setInterval(function(){ if (paint() || ++n > 120) clearInterval(t); }, 250);
+  paint();
+})();
+</script>
+<!-- ===== /VERSION STAMP ===== -->
 
 </body></html>
