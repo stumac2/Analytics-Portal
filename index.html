@@ -6401,10 +6401,34 @@ function updateMethodSection(proj){
   else if(proj==='demo'){ mr.style.display='none'; md.style.display=''; if(mc) mc.style.display=''; }
   else { if(mc) mc.style.display='none'; }
 }
+/* Opening a different group clears whatever layer is painted. The title,
+   legend, About strip and choropleth all describe the layer you have just
+   left, and leaving them up puts one project's prose over another's map.
+   Deliberately lighter than resetMap(): the geography level, the extent and
+   any selected place survive, because the user did not ask to start over. */
+function clearMapLayer(){
+  try{
+    indKey=null; layerChosen=false;
+    if(typeof mkLayerKey!=='undefined') mkLayerKey='rpi';
+    if(typeof mkLayerSel!=='undefined'&&mkLayerSel) mkLayerSel.value='rpi';
+    var li=document.getElementById('layerInfo'); if(li) li.style.display='none';
+    var sb=document.getElementById('statBox'); if(sb) sb.style.display='none';
+    var lg=document.querySelector('.legend'); if(lg) lg.style.display='none';
+    var ms=document.getElementById('mapSource'); if(ms) ms.textContent='';
+    if(typeof paint==='function') paint();
+    if(typeof renderTable==='function') renderTable();
+    if(typeof syncLayerRows==='function') syncLayerRows();
+  }catch(e){}
+}
 function switchProject(proj){
   if(hexOn()&&!HEX.entering) hexExit();
+  /* compare against the display identity, not activeProject: Urban Form and
+     mukim layers run the paint engine as 'rpi', so activeProject alone cannot
+     tell that the user has moved from Urban Form to the index. */
+  var _prev=(typeof window!=='undefined'&&window.__projId)||activeProject;
   activeProject=proj;
   window.__projId=proj;
+  if(_prev&&_prev!==proj) clearMapLayer();
   markActiveProject(proj);
   updateMethodSection(proj);
   if(typeof cpPopulateLayers==='function') cpPopulateLayers();
