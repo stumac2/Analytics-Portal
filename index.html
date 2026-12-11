@@ -5873,6 +5873,12 @@ function hexActivate(key){
     hexEnsureLayers();
     if(mapReady()){ HEX_HIDE.forEach(id=>{ try{ map.setLayoutProperty(id,'visibility','none'); }catch(_){} }); hexSetVis(true); }
   }
+  /* Fit the resolution to the zoom we are actually at. H3-7 needs zoom 6.6
+     and the portal opens at about 4.6, so selecting a hex layer from the
+     country view used to hide the district layers and paint into a grid that
+     was never built: zero features, blank map. */
+  var _fit=hexFitRes();
+  if(_fit!=null && _fit!==HEX.res) HEX.res=_fit;
   document.getElementById('app').dataset.ramp=HEX_SRC[key]?sectionRamp(HEX_SRC[key]):((HEX_GROUPS[key]||HEX_SOURCES[key])?.ramp||'violet');
   document.getElementById('mapTitle').textContent=(HEX_GROUPS[key]||HEX_SOURCES[key]).label+' · H3-'+HEX.res+' hex grid';updateMapSource(null);
   hexPickSync(); hexRefresh();
@@ -5890,6 +5896,24 @@ function hexExit(){
   hexHint('');
   try{ syncGeoMode(); if(typeof markSelection==='function') markSelection(); }catch(_){}
   hexPickSync();
+}
+/* The finest MODELLED resolution the current zoom supports. Resolutions 8
+   and 9 are deliberately excluded: those are observed OSM points rather than
+   modelled density, so moving into them would change what the layer means,
+   and that is the user's choice to make rather than ours. If the zoom is
+   below every modelled minimum we return the coarsest one, which is the best
+   available rather than nothing. */
+function hexFitRes(){
+  var z=0;
+  try{ if(mapReady()) z=map.getZoom(); }catch(e){}
+  var best=null, coarsest=null;
+  Object.keys(HEX_RES).forEach(function(k){
+    var r=+k, R=HEX_RES[r];
+    if(!R||R.mode!=='mod') return;
+    if(coarsest===null||r<coarsest) coarsest=r;
+    if(z>=R.minZ && (best===null||r>best)) best=r;
+  });
+  return best!==null?best:coarsest;
 }
 function hexSchedule(){ if(!HEX.on) return; clearTimeout(HEX.timer); HEX.timer=setTimeout(hexRefresh,180); }
 function hexSetRes(r){
