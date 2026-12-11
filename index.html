@@ -11788,7 +11788,7 @@ if(map){
     var h='<details class="hdr uf-det"><summary><span class="dot" style="background:'+COL+'"></span>'
         + 'Urban Form<span class="chev">\u25b6</span></summary><div class="sublist">';
     ROWS.forEach(function(r){
-      h+=lrowHtml({ label:r[1], title:r[2], proj:'rpi',
+      h+=lrowHtml({ label:r[1], title:r[2], proj:'uf',
         src:{ hex:null, mukim:null, district:srcOf('ind:phy_'+r[0]), state:null } });
     });
     h+='</div></details>';
@@ -12013,5 +12013,62 @@ if(map){
 })();
 </script>
 <!-- ===== /INTRO CARD SKINS ===== -->
+
+
+<!-- ===== URBAN FORM: PROJECT IDENTITY ===== -->
+<script id="uf-project-identity-script">
+/* Picking an Urban Form layer was leaving the portal insisting it was in the
+   Resilient Places Index: RPI highlighted in the sidebar, the RPI method notes
+   showing, and the RPI intro card covering the map.
+
+   The cause is one line in activateLayerRow: any source of type 'ind' runs
+   switchProject('rpi'), because until now every 'ind' layer WAS an RPI
+   indicator. Urban Form layers are 'ind' sources too - that is what makes them
+   paint - so they inherit the assumption.
+
+   Rather than redefine what a project is, which would touch painting, the
+   value scale, the download control and cpPopulateLayers, this lets the rpi
+   plumbing run and then corrects the three things it asserts that are not
+   true for Urban Form. activeProject stays 'rpi' deliberately: the paint path
+   depends on it, and nothing here is worth breaking that for.
+
+   The intro-card watcher polls activeProject and re-renders on a change, so
+   the correction is re-applied briefly rather than once - otherwise the RPI
+   card lands a moment later and wins. */
+(function ufIdentity(){
+  'use strict';
+  if (typeof activateLayerRow !== 'function') {
+    var n=0, w=setInterval(function(){
+      if (typeof activateLayerRow === 'function') { clearInterval(w); install(); }
+      else if (++n>120) clearInterval(w);
+    }, 250);
+  } else install();
+
+  function correct(){
+    try{
+      document.querySelectorAll('.lp details.hdr').forEach(function(d){
+        d.classList.remove('active-project');
+      });
+      var el=document.querySelector('.lp .uf-det');
+      if(el) el.classList.add('active-project');
+      var mr=document.getElementById('methodRpi');
+      if(mr) mr.style.display='none';
+      var card=document.getElementById('projIntro');
+      if(card) card.classList.remove('on');   // the RPI card is not ours
+    }catch(e){}
+  }
+
+  function install(){
+    var orig=activateLayerRow;
+    window.activateLayerRow=function(r,lv){
+      orig(r,lv);
+      if(!r || r.proj!=='uf') return;
+      correct();
+      var i=0, t=setInterval(function(){ correct(); if(++i>6) clearInterval(t); }, 120);
+    };
+  }
+})();
+</script>
+<!-- ===== /URBAN FORM: PROJECT IDENTITY ===== -->
 
 </body></html>
