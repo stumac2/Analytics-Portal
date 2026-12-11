@@ -11630,7 +11630,7 @@ if(map){
     var cards=CARDS.map(function(c){
       var cta = c.href
         ? '<a class="fd-cta" href="'+esc(c.href)+'" target="_blank" rel="noopener">'+esc(c.cta)+'</a>'
-        : '<button type="button" class="fd-cta" data-fd="map">'+esc(c.cta)+'</button>';
+        : '<button type="button" class="fd-cta" data-fd="map" data-basic="1">'+esc(c.cta)+'</button>';
       return '<div class="fd-card" style="--fc:'+esc(c.c)+'">'
         + '<p class="fd-kick">'+esc(c.kick)+'</p>'
         + '<h3>'+esc(c.h)+'</h3>'
@@ -11651,7 +11651,19 @@ if(map){
     if(document.getElementById('fdFork')) return true;
     var hero=document.querySelector('#fd .fd-hero');
     if(!hero || !hero.parentNode) return false;
-    hero.parentNode.insertBefore(section(), hero.nextSibling);
+    var sec=section();
+    hero.parentNode.insertBefore(sec, hero.nextSibling);
+    /* The map remembers Basic or Advanced in localStorage, so someone who last
+       worked in Advanced lands back there. Arriving through this card is a
+       fresh start rather than a resumption, so it asks for Basic explicitly.
+       data-fd="map" still does the dismissing; this only sets the view, after
+       a tick so the front door has closed and the map has resized. */
+    sec.addEventListener('click', function(e){
+      if(!e.target.closest('[data-basic]')) return;
+      setTimeout(function(){
+        try{ if(typeof window.__uxMode==='function') window.__uxMode('basic'); }catch(err){}
+      }, 80);
+    });
     return true;
   }
 
