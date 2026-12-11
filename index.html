@@ -11793,4 +11793,65 @@ if(map){
 </script>
 <!-- ===== /URBAN FORM: BASE LAYER GROUP ===== -->
 
+
+<!-- ===== DEEP LINK: #map GOES STRAIGHT TO THE BASIC MAP ===== -->
+<script id="map-deeplink-script">
+/* The Data Atlas links across to the portal, and someone crossing over wants
+   the map, not the front door they have just made their choice on. A URL
+   ending #map skips the front door and opens in Basic view.
+
+   Done by clicking the front door's own "go straight to the map" control once
+   it has opened, rather than by hiding it: that control runs the front door's
+   close(), which also restores scrolling, resizes the map and clears its
+   welcome state. Setting the class directly left all of that undone, and the
+   front door's init - which runs after this block - simply reopened itself.
+
+   Basic for the same reason the front door's map card uses it: arriving from
+   outside is a fresh start. This does persist as the stored preference, the
+   same as the card does - an earlier version restored the previous value
+   afterwards, but the restore was read back before the view had settled and
+   simply undid the change.
+
+   #basic and #advanced already set the view on their own and are untouched;
+   #map implies basic unless #advanced is also present. Any other hash, or
+   none, leaves the front door exactly as it was. */
+(function mapDeepLink(){
+  'use strict';
+  if (!/(^|[#&])map(\b|$)/.test(location.hash || '')) return;
+  var wantAdvanced = /(^|[#&])advanced(\b|$)/.test(location.hash || '');
+  var n = 0, fired = false;
+
+  function setBasic(){
+    if (wantAdvanced) return;
+    try{
+      if (typeof window.__uxMode === 'function') window.__uxMode('basic');
+    }catch(e){}
+  }
+
+  function tick(){
+    var fd = document.getElementById('fd');
+    if (!fd) return false;
+    /* wait until the front door has actually opened, so its own init has run
+       and will not undo this */
+    if (fd.classList.contains('gone')) return fired;
+    var btn = fd.querySelector('[data-fd="map"]');
+    if (!btn) return false;
+    btn.click();
+    fired = true;
+    /* __uxMode is defined by the view-toggle block, which may not have run
+       yet, and closing the front door re-applies the stored preference after
+       it has. So wait for the setter, then apply and hold it briefly. */
+    var m = 0;
+    var mt = setInterval(function(){
+      if (typeof window.__uxMode === 'function') { setBasic(); if (++m > 8) clearInterval(mt); }
+      else if (++m > 80) clearInterval(mt);
+    }, 100);
+    return false;   /* keep watching briefly in case init reopens it */
+  }
+
+  var t = setInterval(function(){ if (tick() || ++n > 100) clearInterval(t); }, 100);
+})();
+</script>
+<!-- ===== /DEEP LINK: #map ===== -->
+
 </body></html>
