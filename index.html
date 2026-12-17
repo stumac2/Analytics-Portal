@@ -1532,7 +1532,6 @@ footer{margin-top:26px;font-size:12px;color:var(--ink-3)}
     <!-- Demography method content -->
     <div id="methodCfc" style="display:none">
     <div>
-      <h3>Method and data provenance</h3>
       <p>Method still to be uploaded.</p>
     </div>
     </div>
@@ -6472,12 +6471,23 @@ function updateMethodSection(proj){
   const md=document.getElementById('methodDemo');
   const mf=document.getElementById('methodCfc');
   const mc=document.getElementById('methodCard');
+  /* The weighting table and the indicator-source list are RPI content, but
+     they live as siblings of methodRpi inside methodCard rather than within
+     it, so hiding methodRpi left them showing under every other project -
+     the Child-Friendly placeholder appeared above the full RPI weighting
+     table. They are shown and hidden with methodRpi. */
+  const extras=['weightNote','provNote'].map(function(k){ return document.getElementById(k); });
   if(!mr) return;
   const id=(typeof window!=='undefined'&&window.__projId)||proj;
   if(md) md.style.display='none';
   if(mf) mf.style.display='none';
   mr.style.display='none';
-  if(id==='rpi'){ mr.style.display=''; if(mc) mc.style.display=''; }
+  extras.forEach(function(el){ if(el) el.style.display='none'; });
+  if(id==='rpi'){
+    mr.style.display='';
+    extras.forEach(function(el){ if(el) el.style.display=''; });
+    if(mc) mc.style.display='';
+  }
   else if(id==='cfc'){ if(mf) mf.style.display=''; if(mc) mc.style.display=''; }
   else { if(mc) mc.style.display='none'; }
 }
