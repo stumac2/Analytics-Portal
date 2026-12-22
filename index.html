@@ -122,7 +122,12 @@ select,input[type="search"]{font:inherit;font-size:13px;background:var(--panel);
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 .maprow{display:grid;grid-template-columns:212px minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:860px){.maprow{grid-template-columns:minmax(0,1fr)}}
-.sidebar-col{display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 70px);overflow:hidden}
+.sidebar-col{display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 70px);overflow:hidden;align-self:stretch}
+/* Without align-self the column sized to its content, so #lpanel sat at its
+   320px min-height whatever the window, and the collapsed tree - 396px with
+   eight groups - scrolled by 78px at every viewport. Stretching the column to
+   the map row gives the panel the height it already asked for with flex:1 1 0,
+   and it keeps fitting if a ninth group is added. */
 .mapcol-wrap{display:flex;flex-direction:column;gap:16px;min-width:0}
 .lp{padding:8px;min-height:0}
 #lpanel{flex:1 1 0;min-height:320px;overflow-y:auto;position:relative}
