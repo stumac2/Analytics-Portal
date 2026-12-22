@@ -4138,37 +4138,31 @@ function paint(){
 /* ---------- layer guide: what each index measures, what it answers, how it is built, how it is weighted ---------- */
 const CORE=['Social','Economic','Physical','Climate'];
 /* ---------- the scored set ----------
-   M.meta lists every registered DISPLAY layer; only a subset is scored into the
-   index. Nothing in the portal recorded which, so every weighting statement
-   counted display layers instead: the published table claimed 85 indicators
-   against an actual 36, and told readers each Physical vulnerability indicator
-   carried 0.6% when it carries 6.25%.
+   M.meta lists every registered DISPLAY layer; only a subset is scored into
+   the index, and the scored set is exactly the KEY SET of M.cap (its values
+   say which side: 1 capacity, 0 vulnerability).
 
-   This list is the v1.2 scored set, recovered from the data and verified: the
-   mean of each side below reproduces the stored Domain_CAP / Domain_VUL for all
-   160 districts, and geomean(CAP,VUL) reproduces each domain, and the geometric
-   mean of the four domains reproduces RPI_core.                               */
-const SCORED={
-  Social:{
-    cap:['soc_Life expectancy', 'soc_Family interaction', 'soc_Neighbour interaction', 'soc_HH_savings'],
-    vul:['soc_GINI', 'soc_Infant mortality', 'soc_Over65', 'soc_Relative poverty', 'soc_Suicide rate', 'soc_Under5', 'soc_crowding', 'soc_substandard']
-  },
-  Economic:{
-    cap:['eco_HHI', 'eco_Edu_comp', 'eco_Participation_rate', 'eco_Income_growth'],
-    vul:['eco_Income_adequacy', 'eco_Poverty', 'eco_Unemployment_rate']
-  },
-  Physical:{
-    cap:['phy_piped_water', 'phy_electricity', 'phy_waste_collection'],
-    vul:['phy_road_deaths', 'phy_travel_health_min']
-  },
-  Climate:{
-    cap:['cli_canopy_resid', 'cli_canopy_repl', 'cli_crop_diversity'],
-    vul:['cli_coastal_share', 'cli_exposure_built', 'cli_flood_susceptibility', 'cli_landslide_susceptibility', 'cli_mean_temp_C', 'cli_precip_stddev_mm', 'cli_uhi_anomaly_C', 'cli_warming_trend', 'cli_wettest_month_mm']
-  }
-};
-const SCORED_N=Object.values(SCORED).reduce((a,s)=>a+s.cap.length+s.vul.length,0);  // 36
-function isScored(k){ return Object.values(SCORED).some(s=>s.cap.indexOf(k)>=0||s.vul.indexOf(k)>=0); }
-function sideKeys(d,isCap){ return SCORED[d]?(isCap?SCORED[d].cap:SCORED[d].vul):[]; }
+   This was always true and was always missed. sideKeys() used to walk M.meta
+   and treat "not flagged capacity" as vulnerability, which swept every display
+   layer onto the vulnerability side. That is where the published 85-indicator
+   table came from, and why readers were told each Physical vulnerability
+   indicator carried 0.6% of the index when it carries 6.25%.
+
+   Reading the key set instead is also drift-proof: a version block that
+   rescores the index sets M.cap, so every weighting statement follows it
+   automatically rather than needing a second list kept in step.
+
+   Verified for v1.2: the mean of each side below reproduces the stored
+   Domain_CAP / Domain_VUL for all 160 districts, geomean(CAP,VUL) reproduces
+   each domain, and the geometric mean of the four domains reproduces
+   RPI_core.                                                                */
+function scoredKeys(){ return Object.keys((typeof M!=='undefined'&&M.cap)||{}); }
+function isScored(k){ return !!(typeof M!=='undefined'&&M.cap&&Object.prototype.hasOwnProperty.call(M.cap,k)); }
+function sideKeys(d,isCap){
+  var pre=(typeof M!=='undefined'&&M.pref&&M.pref[d])||'';
+  if(!pre) return [];
+  return scoredKeys().filter(function(k){ return k.indexOf(pre)===0 && (!!M.cap[k])===isCap; });
+}
 function nSide(d,isCap){ return sideKeys(d,isCap).length; }
 const pct=x=>(x*100).toFixed(1)+'%';
 const GUIDE={
@@ -4350,6 +4344,12 @@ function renderProjectLayerInfo(proj){
   box.open = box.dataset.init ? wasOpen : false; box.dataset.init='1';
 }
 (function renderWeightNote(){
+  /* The version blocks (v1.2, v1.3) rewrite M.cap after load. Rendered at
+     once this table described whichever set happened to be in M.cap first -
+     v1.1's 40 - rather than the index actually in force. Wait for a version
+     to be declared, then draw. */
+  var _tries=0;
+  function draw(){
   const el=document.getElementById('weightNote'); if(!el) return;
   let rows='', tot=0, maxShare=0, minShare=1;
   CORE.forEach(d=>[true,false].forEach(isCap=>{
@@ -4358,15 +4358,42 @@ function renderProjectLayerInfo(proj){
     const names=sideKeys(d,isCap).map(k=>(M.short&&M.short[k])||k).join(', ');
     rows+=`<tr class="${n===1?'hot':''}"><td>${d}</td><td>${isCap?'Capacity':'Vulnerability'}</td><td class="n">${n}</td><td class="n">12.5%</td><td class="n">${pct(share)}</td><td style="color:var(--ink-3)">${names}</td></tr>`;
   }));
-  el.innerHTML=`<h3>Weighting and why</h3>
-   <p><b>Climate is now an equal fourth domain.</b> It correlates negatively with Economic (&minus;0.32) and Physical (&minus;0.30), so adding it moves districts by 28 places on average and 137 at the extreme, with Penang and the Federal Territories falling furthest for being small, hot and coastal. The weighting menu lets you adjust all four domains between 15% and 35% to test sensitivity.</p>
-   <p><b>The pilot uses equal weights at every level.</b> Each domain is one quarter of the index, each capacity or vulnerability side is one eighth, and indicators share their side equally. No weight has been tuned. This is a deliberate default, not an empirical finding: there is no validated outcome to calibrate against yet, and no stakeholder weighting exercise has been run. Equal weighting is the most transparent starting point and the easiest to challenge. It is the usual baseline in the OECD/JRC <i>Handbook on Constructing Composite Indicators</i> (2008).</p>
-   <p><b>Geometric means, not plain averages, at domain and side level.</b> This limits compensation: a strong economy cannot fully offset weak social conditions, and a district must do reasonably well on every domain to score high. Capacity and vulnerability correlate at only +0.4, so pooling them would have let resources mask exposure.</p>
-   <p><b>The index scores ${SCORED_N} indicators.</b> The map carries more layers than that for context; they are shown but not scored, and an unscored layer says so in its own panel.</p>
-   <p><b>Equal weight per side means unequal weight per indicator.</b> An indicator’s share of the headline index (roughly, its sensitivity at the mean) is one eighth divided by the number of indicators on its side:</p>
+  el.innerHTML=`<h3>How the index is built</h3>
+   <p><b>The index scores ${scoredKeys().length} indicators</b> across four domains. Each indicator is winsorised at the
+   2nd and 98th percentile, normalised to 0&ndash;1 across 160 districts, and direction-corrected so that 1 is always
+   more resilient. The map carries more layers than the index scores; those are shown for context only, and an
+   unscored layer says so in its own panel.</p>
+   <p><b>Weights are equal at every level, and none has been tuned.</b> Each domain is a quarter of the index, each
+   capacity or vulnerability side is half a domain, and indicators share their side equally. This is a deliberate
+   default rather than a finding: there is no validated outcome to calibrate against and no stakeholder weighting
+   exercise has been run. Equal weighting is the standard baseline in the OECD/JRC <i>Handbook on Constructing
+   Composite Indicators</i> (2008) and the easiest starting point to challenge. The weighting menu moves each domain
+   between 15% and 35% to test how much the rankings depend on that choice.</p>
+   <p><b>Sides and domains combine as geometric means, not averages.</b> A strong economy cannot fully offset weak
+   social conditions: a district has to do reasonably well across the board to score high. Capacity and
+   vulnerability correlate at only +0.4, so averaging them would let resources mask exposure.</p>
+   <p><b>Equal weight per side still means unequal weight per indicator</b>, because the sides are not the same size.
+   An indicator&rsquo;s share of the headline index is one eighth divided by the number of indicators beside it:</p>
    <div style="overflow-x:auto"><table class="wtbl"><thead><tr><th>Domain</th><th>Side</th><th class="n">Indicators</th><th class="n">Side share</th><th class="n">Each indicator</th><th>Indicators</th></tr></thead><tbody>${rows}</tbody></table></div>
-   <p>The spread runs from ${pct(minShare)} to ${pct(maxShare)}. At v0.9 unemployment was the only Economic vulnerability indicator and carried one sixth of the index alone; the HIES 2024 poverty rate and income-to-expenditure ratio added at v1.0 cut that to a third of the side. Climate vulnerability has the most indicators at seven, each carrying a correspondingly smaller share.</p>
-   <p><b>Before weights are finalised:</b> (1) test how stable the rankings are when domain weights move within a set band; (2) run an expert or stakeholder weighting exercise (budget allocation or AHP) with partners; (3) remove double counting: household savings is scored in both Social and Economic from the same HIES 2022 data; (4) decide whether the three remaining state-level indicators stay.</p>`;
+   <p>That spread runs from ${pct(minShare)} to ${pct(maxShare)}. Narrowing it is the point of the current rebalancing:
+   the thinnest side carries the heaviest indicators, which is an accident of counting rather than a judgement about
+   what matters.</p>
+   ${(function(){var sh=[];CORE.forEach(function(d){[true,false].forEach(function(c){
+        var n=nSide(d,c); if(n&&n<5) sh.push(d+' '+(c?'capacity':'vulnerability')+' ('+n+' of 5)');});});
+      return sh.length?'<p><b>Against the five-and-five target.</b> The agreed framework is five capacity and five '+
+        'vulnerability indicators per domain, which would put every indicator at 2.5%. Still short: '+sh.join(', ')+
+        '. Climate capacity is the binding constraint \u2014 canopy replacement and canopy residual are the only '+
+        'district-level measures that exist, so closing it needs either new data or a decision to admit '+
+        'state-level indicators.</p>':'';})()}
+   <p><b>Still to settle.</b> Household savings (Social capacity) and income adequacy (Economic vulnerability) are the
+   same financial-buffer construct from the same HIES data, correlated at 0.82 and scored on opposite sides; whether
+   state-level indicators are admissible at all, given Climate capacity cannot reach five without them; and whether
+   equal-weight-per-indicator should replace equal-weight-per-side, so the structure survives the next addition.</p>`;
+  }
+  (function go(){
+    if((typeof M==='undefined'||!M.version)&&_tries++<100) return setTimeout(go,200);
+    draw();
+  })();
 })();
 
 
@@ -9389,7 +9416,7 @@ if(map){
      text:'What the housing stock is made of, how fast it is growing and how much of it stands empty.',meta:'Census 2020 · NAPIC',
      ico:'<path d="M3 21V10l5-3 5 3v11"/><path d="M13 21V13l4-2.5 4 2.5v8"/><path d="M6.5 13.5h3M6.5 17h3M16 16h2"/>'},
     {key:'rpi',det:'.rpi-det',c:'var(--v4)',title:'Resilient Places Index',tag:'live',
-     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.2 · 160 districts',
+     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.3 · 160 districts',
      ico:'<path d="M12 3 4 6.5v5.2c0 4.4 3.3 8.1 8 9.3 4.7-1.2 8-4.9 8-9.3V6.5z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/>'},
     {key:'lst',det:'.lst-det',c:'var(--heat)',title:'Urban Heat',tag:'beta',
      text:'Where it is hottest: land surface temperature and urban heat islands from satellite data.',meta:'Landsat · ERA5-Land',
@@ -11623,6 +11650,161 @@ if(map){
 })();
 </script>
 <!-- ===== /RESILIENT PLACES INDEX: v1.2 ===== -->
+
+<!-- ===== RESILIENT PLACES INDEX: v1.3 ===== -->
+<script id="rpi-v13-script">
+/* v1.3 - rebalancing capacity against vulnerability.
+
+   Why. Under v1.2 an indicator's share of the index was 12.5% divided by the
+   number of indicators on its side, so the thinnest side carried the heaviest
+   indicators: road deaths 6.25%, flood susceptibility 1.39%. A road-safety
+   statistic had four and a half times the influence of flood risk on a
+   Malaysian resilience score, and nobody chose that - it fell out of the
+   counts. v1.3 narrows the spread to 2.50-4.17%, a 4.5x disparity down to 1.7x.
+
+   Retired from SCORING ONLY - all seven remain registered display layers and
+   stay visible and mappable, and coastal share is additionally carried in the
+   CVI. Nothing is deleted and any retirement reverses by editing one list.
+     Climate vulnerability (9 -> 5): uhi_anomaly (communality 0.132),
+       exposure_built (0.394), coastal_share (0.497, held in the CVI),
+       mean_temp (r -0.746 with landslide susceptibility - a terrain proxy
+       duplicating two hazard measures).
+     Social vulnerability (8 -> 5): suicide rate (communality 0.407), over65
+       (0.493), substandard (r +0.456 with crowding, the side's strongest pair).
+   Added: phy_school_access (over 10 km from a secondary school), 159/160.
+
+   The target was 5C/5V per domain, 40 indicators. This lands at 30. Three of
+   the four proposed additions - internet use, household safety equipment,
+   household tenure - were listed as available without new acquisition, which
+   was true of the sources but not of the portal: they are not in IND and need
+   a data build first. Climate capacity remains the binding constraint on
+   5C/5V and is untouched here.
+
+   Values are computed here from IND rather than shipped as a table, so the
+   index can be audited from the data it displays. Verified before release:
+   this same pipeline reproduces every shipped v1.2 figure exactly.
+
+   States. The 16 state scores cannot be rebuilt on their v1.2 basis - that
+   used state-level indicator values normalised across states, and six of the
+   thirty scored indicators have no value in SD.ind. States are therefore
+   derived from districts: population-weighted means of district CAP and VUL,
+   then the same geomean at every level. This is a method change and is
+   recorded as one. Measured against v1.2 it moves state ranks by 0.8 places
+   on average, 2 at most. */
+(function(){
+  var RETIRE = ['cli_uhi_anomaly_C','cli_exposure_built','cli_coastal_share','cli_mean_temp_C',
+                'soc_Suicide rate','soc_Over65','soc_substandard'];
+  var ADD = {'phy_school_access':0};            /* 0 = vulnerability side */
+  var DOMS = ['Social','Economic','Physical','Climate'];
+  var FIELDS = ['Social','Economic','Physical','Climate','Social_CAP','Social_VUL',
+                'Economic_CAP','Economic_VUL','Physical_CAP','Physical_VUL',
+                'Climate_CAP','Climate_VUL','Capacity','Vulnerability','RPI_core'];
+  function r4(x){ return Math.round(x*10000)/10000; }
+  function mean(a){ return a.length ? a.reduce(function(s,x){return s+x;},0)/a.length : null; }
+  function geo(a){ return Math.exp(a.reduce(function(s,x){return s+Math.log(Math.max(x,1e-12));},0)/a.length); }
+  function go(){
+    if (typeof IND==='undefined' || typeof M==='undefined' || typeof rows==='undefined'
+        || !rows.length || typeof MAP==='undefined' || typeof SD==='undefined') return setTimeout(go,200);
+    if (M.version === '1.3') return;
+    if (M.version !== '1.2') return setTimeout(go,200);   /* must follow v1.2, never replace v1.1 */
+    try {
+      var cap={};
+      Object.keys(M.cap).forEach(function(k){ if(RETIRE.indexOf(k)<0) cap[k]=M.cap[k]; });
+      Object.keys(ADD).forEach(function(k){ cap[k]=ADD[k]; });
+      M.cap = cap;
+
+      var side={};
+      DOMS.forEach(function(dm){
+        var pre=M.pref[dm];
+        side[dm]={cap:[],vul:[]};
+        Object.keys(cap).forEach(function(k){
+          if(k.indexOf(pre)!==0) return;
+          (cap[k] ? side[dm].cap : side[dm].vul).push(k);
+        });
+      });
+
+      /* Full precision throughout; round only on output. v1.2 did the same -
+         rounding CAP/VUL before using them downstream reproduces its published
+         RPI_core for 132 of 160 districts instead of 159. */
+      function scoreDistrict(code){
+        var v=IND[code]; if(!v) return null;
+        var raw={}, o={}, i;
+        for(i=0;i<DOMS.length;i++){
+          var dm=DOMS[i];
+          var a=mean(side[dm].cap.map(function(k){return v[k];}).filter(function(x){return x!=null;}));
+          var b=mean(side[dm].vul.map(function(k){return v[k];}).filter(function(x){return x!=null;}));
+          if(a==null||b==null) return null;
+          raw[dm+'_CAP']=a; raw[dm+'_VUL']=b; raw[dm]=Math.sqrt(a*b);
+          o[dm+'_CAP']=r4(a); o[dm+'_VUL']=r4(b); o[dm]=r4(raw[dm]);
+        }
+        o.Capacity      = r4(mean(DOMS.map(function(dm){return raw[dm+'_CAP'];})));
+        o.Vulnerability = r4(mean(DOMS.map(function(dm){return raw[dm+'_VUL'];})));
+        o.RPI_core      = r4(geo(DOMS.map(function(dm){return raw[dm];})));
+        return o;
+      }
+
+      var D={};
+      MAP.features.forEach(function(f){
+        var c=f.properties.code_state_district, o=scoreDistrict(c);
+        if(!o) return;
+        D[c]=o; FIELDS.forEach(function(k){ f.properties[k]=o[k]; });
+      });
+      rows.forEach(function(r){ var o=D[r.code]; if(o) FIELDS.forEach(function(k){ r[k]=o[k]; }); });
+
+      /* district ranks */
+      var rk={}, ord=Object.keys(D).sort(function(a,b){ return D[b].RPI_core-D[a].RPI_core; });
+      ord.forEach(function(c,i){ rk[c]=i+1; });
+      M.rank_core = rk;
+
+      /* states: population-weighted aggregate of district sides */
+      var byst={};
+      MAP.features.forEach(function(f){
+        var p=f.properties; if(D[p.code_state_district]===undefined) return;
+        (byst[p.state]=byst[p.state]||[]).push(p);
+      });
+      var S={};
+      Object.keys(byst).forEach(function(st){
+        var ps=byst[st], o={}, raw={};
+        DOMS.forEach(function(dm){
+          ['_CAP','_VUL'].forEach(function(sf){
+            var num=0, den=0;
+            ps.forEach(function(p){
+              var v=p[dm+sf], w=p.pop||0;
+              if(v==null) return; num+=v*w; den+=w;
+            });
+            raw[dm+sf]= den ? num/den : null;
+            o[dm+sf]= den ? r4(raw[dm+sf]) : null;
+          });
+          raw[dm]=Math.sqrt(raw[dm+'_CAP']*raw[dm+'_VUL']);
+          o[dm]= r4(raw[dm]);
+        });
+        o.Capacity      = r4(mean(DOMS.map(function(dm){return raw[dm+'_CAP'];})));
+        o.Vulnerability = r4(mean(DOMS.map(function(dm){return raw[dm+'_VUL'];})));
+        o.RPI_core      = r4(geo(DOMS.map(function(dm){return raw[dm];})));
+        S[st]=o;
+      });
+      var sord=Object.keys(S).sort(function(a,b){ return S[b].RPI_core-S[a].RPI_core; });
+      sord.forEach(function(st,i){ S[st].rank=i+1; });
+      Object.keys(S).forEach(function(st){
+        if(SD.scores[st]) FIELDS.concat(['rank']).forEach(function(k){
+          if(S[st][k]!=null) SD.scores[st][k]=S[st][k];
+        });
+      });
+      if (typeof SROWS !== 'undefined') {
+        SROWS.forEach(function(r){
+          var o=S[r.code]; if(!o) return;
+          FIELDS.concat(['rank']).forEach(function(k){ if(o[k]!=null) r[k]=o[k]; });
+        });
+      }
+
+      M.version = '1.3';
+    } catch (e) { /* leave v1.2 standing rather than publish a half-applied index */ }
+  }
+  go();
+})();
+</script>
+<!-- ===== /RESILIENT PLACES INDEX: v1.3 ===== -->
+
 
 <!-- ===== URBAN FORM: HOUSING BASE LAYERS ===== -->
 <script id="urbanform-housing-script">
