@@ -1635,11 +1635,11 @@ const DLAYERS=[
  {k:'pop',label:'Population',title:'Total population',unit:'',cat:'Population',fmt:v=>v.toLocaleString()},
  {k:'pd',label:'Pop. Density',title:'Population density',unit:' /km²',cat:'Population',fmt:v=>v.toFixed(1)},
  {k:'sr',label:'Sex Ratio',title:'Sex ratio (males per 100 females)',unit:'',cat:'Population',fmt:v=>v.toFixed(1)},
- {k:'yp',label:'Youth (0-14)',title:'Youth population share',unit:'%',cat:'Population',fmt:v=>v.toFixed(1)},
- {k:'wp',label:'Working Age',title:'Working-age (15-64) share',unit:'%',cat:'Population',fmt:v=>v.toFixed(1)},
- {k:'ep',label:'Elderly (65+)',title:'Elderly population share',unit:'%',cat:'Population',fmt:v=>v.toFixed(1)},
- {k:'dr',label:'Dependency Ratio',title:'Age dependency ratio',unit:'',cat:'Population',fmt:v=>v.toFixed(1)},
- {k:'ai',label:'Ageing Index',title:'Ageing index (elderly per 100 youth)',unit:'',cat:'Population',fmt:v=>v.toFixed(1)},
+ {k:'yp',label:'Youth (0-14)',title:'Youth population share',unit:'%',cat:'Age Structure',fmt:v=>v.toFixed(1)},
+ {k:'wp',label:'Working Age',title:'Working-age (15-64) share',unit:'%',cat:'Age Structure',fmt:v=>v.toFixed(1)},
+ {k:'ep',label:'Elderly (65+)',title:'Elderly population share',unit:'%',cat:'Age Structure',fmt:v=>v.toFixed(1)},
+ {k:'dr',label:'Dependency Ratio',title:'Age dependency ratio',unit:'',cat:'Age Structure',fmt:v=>v.toFixed(1)},
+ {k:'ai',label:'Ageing Index',title:'Ageing index (elderly per 100 youth)',unit:'',cat:'Age Structure',fmt:v=>v.toFixed(1)},
  {k:'mp',label:'Malay',title:'Malay population share',unit:'%',cat:'Ethnicity',fmt:v=>v.toFixed(1)},
  {k:'cp',label:'Chinese',title:'Chinese population share',unit:'%',cat:'Ethnicity',fmt:v=>v.toFixed(1)},
  {k:'ip',label:'Indian',title:'Indian population share',unit:'%',cat:'Ethnicity',fmt:v=>v.toFixed(1)},
@@ -4818,10 +4818,11 @@ function renderDemoDetail(){
      (codeB?'<button type="button" id="demoCmpClear">Clear</button>':'')+'</div>';
   /* indicator list grouped by category in a 2-col grid (matches RPI layout) */
   const cmp=!!(rB&&dB);
-  const DCAT_COL={Population:'--d1',Ethnicity:'--d2','Vital Stats':'--d3',Income:'--d4'};
+  const DCAT_COL={Population:'--d1',Ethnicity:'--d2','Vital Stats':'--d3',Income:'--d4','Age Structure':'--d1',Housing:'--d2'};
   h+='<div class="ilist">';
   for(const cat of DCAT_ORDER){
     const layers=DLAYERS.filter(l=>l.cat===cat);
+    if(!layers.length) continue;   /* no rows at this level: emit no heading */
     h+=`<div class="igroup" style="--ig:var(${DCAT_COL[cat]||'--g5'})"><h3>${cat}</h3>`;
     if(cmp){
       h+=`<div class="ind2h"><span></span><span title="${r.name}">${r.name}</span><span title="${rB.name}">${rB.name}</span><span>Diff</span></div>`;
@@ -7535,9 +7536,10 @@ let MCA_ON=false;          /* analysis mode active */
           })});
       }
       for(const cat of DCAT_ORDER){
-        g.push({proj:'Demography',group:cat,
-          items:DLAYERS.filter(l=>l.cat===cat).map(l=>({id:'dem:'+l.k,label:l.label,
-            unit:l.unit||'',dir:1}))});
+        const items=DLAYERS.filter(l=>l.cat===cat).map(l=>({id:'dem:'+l.k,label:l.label,
+            unit:l.unit||'',dir:1}));
+        if(!items.length) continue;
+        g.push({proj:'Demography',group:cat,items:items});
       }
     }
     g.push({proj:'LST Mapping',group:'',items:[],note:'Data not yet connected.'});
