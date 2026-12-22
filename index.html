@@ -397,6 +397,9 @@ select,input[type="search"]{font:inherit;font-size:13px;background:var(--panel);
 .mca-act .mca-run:hover{opacity:.85}
 .mca-act .mca-rst{background:var(--line-2);color:var(--ink-2)}
 .mca-act .mca-rst:hover{background:var(--line);color:var(--ink)}
+.sbrank{margin:-2px 0 10px;padding:7px 9px;background:var(--accent-soft);border-radius:7px;font-size:12px;line-height:1.4;color:var(--ink)}
+.sbrank b{font-family:var(--display)}
+.sbrank span{display:block;margin-top:2px;font-size:11px;color:var(--ink-2)}
 .wdens{margin-top:7px;padding-top:7px;border-top:1px solid var(--line);font-size:11px;line-height:1.45;color:var(--ink-2)}
 .wdens b{color:var(--ink)}
 .mca-scenarios{padding:0 8px 8px}
@@ -4634,6 +4637,35 @@ function densCorr(){
   for(i=0;i<n;i++){ var u=xs[i]-mx, w=ys[i]-my; num+=u*w; dx+=u*u; dy+=w*w; }
   return (dx>0&&dy>0) ? num/Math.sqrt(dx*dy) : null;
 }
+/* ---------- rank within settlement type ----------
+   A national rank answers "how does this district compare with Malaysia".
+   A local authority usually needs the other question: "how does it compare
+   with places like it". The two differ because the index, while only weakly
+   related to density overall (11% shared variance), still carries a
+   remoteness signal in its rural tail - among the most rural third,
+   density alone explains 16% of the variation.
+
+   Bands are fixed round cut-points in people per km2, set near the quartiles
+   of the 160-district distribution so the groups stay interpretable and do
+   not move when the data is refreshed: 37 urban, 47 suburban and town,
+   31 rural, 45 remote rural. Ranked on the same composite as the national
+   rank, so the two numbers are directly comparable and both follow the
+   weighting sliders. */
+const SETTLE=[[200,'urban'],[50,'suburban and town'],[20,'rural'],[-1,'remote rural']];
+function settleBand(r){
+  if(!r||!r.pop||!r.area_km2) return null;
+  const d=r.pop/r.area_km2;
+  for(let i=0;i<SETTLE.length;i++) if(d>=SETTLE[i][0]) return SETTLE[i][1];
+  return null;
+}
+function bandRank(r){
+  const lab=settleBand(r); if(!lab||typeof rows==='undefined') return null;
+  const peers=rows.filter(function(x){ return settleBand(x)===lab && wComposite(x)!=null; });
+  if(peers.length<5) return null;
+  peers.sort(function(a,b){ return wComposite(b)-wComposite(a); });
+  for(let i=0;i<peers.length;i++) if(peers[i].code===r.code) return {rank:i+1,n:peers.length,band:lab};
+  return null;
+}
 let RANKW={district:null,state:null};
 function rebuildRanks(){
   if(wEqual()){ RANKW={district:null,state:null}; return; }
@@ -5000,6 +5032,11 @@ function renderDetail(){
     h+=`<div class="eyebrow" style="margin-bottom:8px">${A.sub} &middot; ${Math.round(A.area_km2).toLocaleString()} km&sup2;${A.pop?' &middot; '+A.pop.toLocaleString()+' people':''}${dens==null?'':' &middot; '+dens.toLocaleString()+'/km&sup2;'}</div>`;
     h+=`<div class="hero"><span class="v">${headline(A)==null?'—':headline(A).toFixed(3)}</span>`+
        `<span class="r">rank ${rankOf(A)} of ${total} &middot; ${LAYERS.find(l=>l.k===layer).label}</span></div>`;
+    if(layer==='RPI_core' && !isStateView()){
+      const _br=bandRank(A);
+      if(_br) h+=`<div class="sbrank"><b>${ORD(_br.rank)} of ${_br.n}</b> among ${_br.band} districts`+
+        `<span>Compared with places of similar settlement pattern, rather than with the whole country.</span></div>`;
+    }
   }
   h+='<div class="dside">'+
      '<div class="cmpinline"><label for="cmpInline">Compare with</label>'+
