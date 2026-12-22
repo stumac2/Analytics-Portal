@@ -9416,7 +9416,7 @@ if(map){
      text:'What the housing stock is made of, how fast it is growing and how much of it stands empty.',meta:'Census 2020 · NAPIC',
      ico:'<path d="M3 21V10l5-3 5 3v11"/><path d="M13 21V13l4-2.5 4 2.5v8"/><path d="M6.5 13.5h3M6.5 17h3M16 16h2"/>'},
     {key:'rpi',det:'.rpi-det',c:'var(--v4)',title:'Resilient Places Index',tag:'live',
-     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.3 · 160 districts',
+     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.4 · 160 districts',
      ico:'<path d="M12 3 4 6.5v5.2c0 4.4 3.3 8.1 8 9.3 4.7-1.2 8-4.9 8-9.3V6.5z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/>'},
     {key:'lst',det:'.lst-det',c:'var(--heat)',title:'Urban Heat',tag:'beta',
      text:'Where it is hottest: land surface temperature and urban heat islands from satellite data.',meta:'Landsat · ERA5-Land',
@@ -11651,8 +11651,8 @@ if(map){
 </script>
 <!-- ===== /RESILIENT PLACES INDEX: v1.2 ===== -->
 
-<!-- ===== RESILIENT PLACES INDEX: v1.3 ===== -->
-<script id="rpi-v13-script">
+<!-- ===== RESILIENT PLACES INDEX: v1.3 + v1.4 ===== -->
+<script id="rpi-v14-script">
 /* v1.3 - rebalancing capacity against vulnerability.
 
    Why. Under v1.2 an indicator's share of the index was 12.5% divided by the
@@ -11680,6 +11680,13 @@ if(map){
    a data build first. Climate capacity remains the binding constraint on
    5C/5V and is untouched here.
 
+   v1.4 adds seven more indicators that were already in IND but unscored,
+   taking the index to 37. Social and Climate reach the 5-and-5 target.
+   Economic vulnerability stays at three, so the TOP of the weight spread is
+   unchanged at 4.17% - v1.4 lowers most weights but does not narrow the
+   range. That needs the two Economic vulnerability builds (share renting,
+   informal employment share), which no existing layer can supply.
+
    Values are computed here from IND rather than shipped as a table, so the
    index can be audited from the data it displays. Verified before release:
    this same pipeline reproduces every shipped v1.2 figure exactly.
@@ -11694,7 +11701,24 @@ if(map){
 (function(){
   var RETIRE = ['cli_uhi_anomaly_C','cli_exposure_built','cli_coastal_share','cli_mean_temp_C',
                 'soc_Suicide rate','soc_Over65','soc_substandard'];
-  var ADD = {'phy_school_access':0};            /* 0 = vulnerability side */
+  /* 1 = capacity, 0 = vulnerability. phy_school_access came in at v1.3; the
+     other seven are v1.4 - all already in IND, so no acquisition. Each was
+     tested for redundancy against the side it joins and cleared the |r| 0.70
+     bar the panel uses:
+       soc_Schools          +0.465 vs neighbour interaction   151/160
+       eco_Purchasing_power +0.457 vs participation rate      160/160
+       phy_energy           +0.336 vs piped water             159/160
+       phy_nrw              +0.363 vs school access           158/160
+       phy_lecz_below_5m    -0.278 vs travel to health        160/160
+       cli_forest_share     +0.101 vs canopy residual         160/160
+       cli_water_margin     -0.240 vs canopy residual         160/160
+     forest share and water margin close Climate capacity, which two earlier
+     papers recorded as impossible without new data. Both were in IND at
+     160/160 with state values the whole time. */
+  var ADD = {'phy_school_access':0,
+             'soc_Schools':1, 'eco_Purchasing_power':1,
+             'phy_energy':1, 'phy_nrw':0, 'phy_lecz_below_5m':0,
+             'cli_forest_share':1, 'cli_water_margin':1};
   var DOMS = ['Social','Economic','Physical','Climate'];
   var FIELDS = ['Social','Economic','Physical','Climate','Social_CAP','Social_VUL',
                 'Economic_CAP','Economic_VUL','Physical_CAP','Physical_VUL',
@@ -11705,7 +11729,7 @@ if(map){
   function go(){
     if (typeof IND==='undefined' || typeof M==='undefined' || typeof rows==='undefined'
         || !rows.length || typeof MAP==='undefined' || typeof SD==='undefined') return setTimeout(go,200);
-    if (M.version === '1.3') return;
+    if (M.version === '1.4') return;
     if (M.version !== '1.2') return setTimeout(go,200);   /* must follow v1.2, never replace v1.1 */
     try {
       var cap={};
@@ -11797,13 +11821,13 @@ if(map){
         });
       }
 
-      M.version = '1.3';
+      M.version = '1.4';
     } catch (e) { /* leave v1.2 standing rather than publish a half-applied index */ }
   }
   go();
 })();
 </script>
-<!-- ===== /RESILIENT PLACES INDEX: v1.3 ===== -->
+<!-- ===== /RESILIENT PLACES INDEX: v1.3 + v1.4 ===== -->
 
 
 <!-- ===== URBAN FORM: HOUSING BASE LAYERS ===== -->
