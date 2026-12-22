@@ -397,6 +397,8 @@ select,input[type="search"]{font:inherit;font-size:13px;background:var(--panel);
 .mca-act .mca-run:hover{opacity:.85}
 .mca-act .mca-rst{background:var(--line-2);color:var(--ink-2)}
 .mca-act .mca-rst:hover{background:var(--line);color:var(--ink)}
+.wdens{margin-top:7px;padding-top:7px;border-top:1px solid var(--line);font-size:11px;line-height:1.45;color:var(--ink-2)}
+.wdens b{color:var(--ink)}
 .mca-scenarios{padding:0 8px 8px}
 .mca-scenarios select{font:inherit;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);max-width:100%}
 .mca-scenarios .mca-sv{font:inherit;font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.03em;
@@ -4595,6 +4597,43 @@ function wComposite(r){
   }
   return tw>0?Math.exp(s/tw):null;
 }
+/* ---------- urbanisation check ----------
+   The index is only weakly related to how urban a district is (r +0.33,
+   11% shared variance with population density) - but that near-neutrality
+   is achieved by cancellation, not design: Social runs at -0.50 against
+   density and Physical at +0.70, and they very nearly offset.
+
+   So the weighting sliders do not merely reweight the ranking, they change
+   what the index measures. Pushing Physical up and Social down takes the
+   shared variance from 0.4% to 25%. That was invisible, which made it a
+   trap for anyone with a reason to favour one domain. Now it is reported
+   live, against the same external measure used to test the published
+   index: log population density, which is not one of the 40 indicators. */
+var _DENS=null;
+function densSeries(){
+  if(_DENS && Object.keys(_DENS).length) return _DENS;
+  _DENS={};
+  ((typeof rows!=='undefined'&&rows)||[]).forEach(function(r){
+    var p=r.pop, a=r.area_km2;
+    if(p>0 && a>0) _DENS[r.code]=Math.log(p/a)/Math.LN10;
+  });
+  return _DENS;
+}
+function densCorr(){
+  var D=densSeries(), xs=[], ys=[];
+  ((typeof rows!=='undefined'&&rows)||[]).forEach(function(r){
+    var d=D[r.code]; if(d==null) return;
+    var v=wComposite(r); if(v==null||isNaN(v)) return;
+    xs.push(v); ys.push(d);
+  });
+  var n=xs.length; if(n<30) return null;
+  var mx=0,my=0,i;
+  for(i=0;i<n;i++){ mx+=xs[i]; my+=ys[i]; }
+  mx/=n; my/=n;
+  var num=0,dx=0,dy=0;
+  for(i=0;i<n;i++){ var u=xs[i]-mx, w=ys[i]-my; num+=u*w; dx+=u*u; dy+=w*w; }
+  return (dx>0&&dy>0) ? num/Math.sqrt(dx*dy) : null;
+}
 let RANKW={district:null,state:null};
 function rebuildRanks(){
   if(wEqual()){ RANKW={district:null,state:null}; return; }
@@ -7024,6 +7063,19 @@ vRaw.addEventListener('click',()=>{if(vRaw.disabled)return;rawMode=true;setVTogg
       else if(spread<=4) tip='≈ Nearly balanced. Differences of '+spread+'pp or less have a very small effect on rank order.';
       else if(spread<=10) tip='ℹ️ '+hi+' is weighted highest, '+lo+' lowest. To balance, nudge '+hi+' down or '+lo+' up. The sliders rescale automatically.';
       else tip='⚠️ Large spread ('+spread+'pp). '+hi+' dominates the index. Districts strong in '+hi+' will jump in rank. Consider narrowing the gap if you want a rounder picture.';
+      var _dr=densCorr();
+      if(_dr!=null){
+        var _r2=_dr*_dr, _pct=Math.round(_r2*100);
+        var _band = _r2<0.05 ? 'almost nothing to do with how urban a district is'
+                  : _r2<0.15 ? 'only weakly related to how urban a district is'
+                  : _r2<0.30 ? 'moderately related to how urban a district is'
+                  :            'largely a measure of how urban a district is';
+        tip += '<div class="wdens"><b>Urbanisation check.</b> On these weights the index is '+_band+
+               ' \u2014 r '+(_dr>=0?'+':'')+_dr.toFixed(2)+', sharing <b>'+_pct+'%</b> of its variation with '+
+               'population density.'+
+               (eq ? ' Moving the sliders changes this: favouring Physical over Social takes it to 25%.'
+                   : ' The published equal weighting shares 11%.')+'</div>';
+      }
       wTip.innerHTML=tip;
     }
     if(booted){ paint(); renderTable(); renderDetail(); }
