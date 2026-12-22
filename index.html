@@ -808,7 +808,12 @@ svg.map path.selb{stroke-dasharray:4 2.5}
 .gchdr .hxcaret:hover{background:var(--accent-soft);color:var(--ink)}
 .gchdr .hxcaret svg{transition:transform .2s}
 .gchdr .hxcaret[aria-expanded=true] svg{transform:rotate(180deg)}
-.gchdr{position:relative}
+.gchdr{position:relative;margin-left:auto}
+/* The column headers sit after the Levels button in .lp-top, while every
+   layer row has its .gcells flush right. That left the headers 96px to the
+   left of the columns they label. .lp-top's content box ends at the same
+   x as the rows' cells, so margin-left:auto aligns them exactly, with no
+   magic number to drift. */
 .gchdr span{width:30px;text-align:center;font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:.04em;color:var(--ink-2);cursor:pointer;border-radius:3px;transition:background .15s,color .15s;box-sizing:border-box}
 .gchdr span:hover{background:var(--accent-soft);color:var(--ink)}
 .gchdr span.lv-active{background:var(--accent);color:#fff}
@@ -1399,7 +1404,7 @@ footer{margin-top:26px;font-size:12px;color:var(--ink-3)}
   </div>
   <div class="mapcol-wrap">
   <div id="loadingScreen"><div class="spinner"></div><p>Loading portal data…</p></div>
-  <button type="button" class="sb-show" id="sbShow" title="Show projects panel">☰ Show projects</button>
+  <button type="button" class="sb-show" id="sbShow" title="Show layers panel">☰ Show layers</button>
   <div class="card mapbox">
     <div class="card-h">
       <h2 id="mapTitle">Composite resilience</h2>
@@ -10874,7 +10879,11 @@ if(map){
     '</div>';
     wire();
   }
-  function show(key){ if(!el||!META[key]||tourOn()) return; render(key); el.classList.add('on'); }
+  /* #projIntro is overflow-y:auto and taller than its box, so it can open
+     part-scrolled - the first line of the description clipped, with the place
+     search already in view. Reset the scroll whenever the card is shown so it
+     always starts at the top of the text. */
+  function show(key){ if(!el||!META[key]||tourOn()) return; render(key); el.classList.add('on'); el.scrollTop=0; }
   function hide(){ if(el) el.classList.remove('on'); }
   function build(){
     host=document.getElementById('mapHost'); if(!host||el) return !!el;
