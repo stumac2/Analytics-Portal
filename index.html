@@ -12169,6 +12169,146 @@ if(map){
 
 
 <!-- ===== URBAN FORM: PROJECT IDENTITY ===== -->
+<script id="uf-detail-script">
+/* Urban Form detail panel.
+
+   Urban Form layers run the paint engine as 'rpi', so renderDetail() was
+   giving them the index profile - a resilience score, a rank out of 160 and
+   the full indicator radar - for layers that are explicitly not in any index.
+   This renders the Urban Form measures instead: each layer's value for the
+   selected district, its rank and quartile against the national
+   distribution, and a two-district comparison.
+
+   Only six of the eight are proportions. formal stock per person and
+   incoming supply are units per person, so they are shown per 1,000 people
+   rather than as percentages, and living-quarters growth is a 2020/2010
+   ratio, shown as a signed percentage change. */
+(function ufDetail(){
+  'use strict';
+  var PRE='phy_uf_';
+  var LAYERS=[
+    {k:'share_terrace',   label:'Terraced share',       fmt:'pct'},
+    {k:'share_detached',  label:'Detached share',       fmt:'pct'},
+    {k:'share_highrise',  label:'High-rise share',      fmt:'pct'},
+    {k:'share_longhouse', label:'Longhouse share',      fmt:'pct'},
+    {k:'lq_growth',       label:'Living quarters growth',fmt:'growth'},
+    {k:'vacancy',         label:'Vacancy rate',         fmt:'pct'},
+    {k:'formal_stock_pc', label:'Formal stock',         fmt:'per1k'},
+    {k:'incoming_supply', label:'Incoming supply',      fmt:'per1k'}
+  ];
+  function fmt(v,kind){
+    if(v==null||isNaN(v)) return '—';
+    if(kind==='pct')    return (v*100).toFixed(1)+'%';
+    if(kind==='growth') return (v>=1?'+':'')+((v-1)*100).toFixed(1)+'%';
+    if(kind==='per1k')  return Math.round(v*1000).toLocaleString()+' / 1,000';
+    return v.toFixed(3);
+  }
+  function fmtDiff(d,kind){
+    if(d==null||isNaN(d)) return '';
+    if(kind==='pct'||kind==='growth') return (d>0?'+':'')+(d*100).toFixed(1)+'pp';
+    if(kind==='per1k') return (d>0?'+':'')+Math.round(d*1000).toLocaleString();
+    return (d>0?'+':'')+d.toFixed(3);
+  }
+  function series(key){
+    var out=[];
+    try{ Object.keys(IND).forEach(function(c){
+      var v=IND[c][PRE+key]; if(v!=null&&!isNaN(v)) out.push(v); }); }catch(e){}
+    return out.sort(function(a,b){ return a-b; });
+  }
+  function stat(key,v){
+    var a=series(key);
+    if(!a.length||v==null||isNaN(v)) return null;
+    var below=0; for(var i=0;i<a.length;i++) if(a[i]<v) below++;
+    var lo=a[0], hi=a[a.length-1];
+    return { n:a.length,
+      rank:a.length-below,                     /* 1 = highest value */
+      pctile:a.length>1?below/(a.length-1):0,
+      quart:Math.min(4,Math.floor((below/a.length)*4)+1),
+      pos:hi>lo?((v-lo)/(hi-lo)):0 };
+  }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  window.renderUfDetail=function(){
+    var host=document.getElementById('dBody'), nameEl=document.getElementById('dName');
+    if(!host||!nameEl) return;
+    var A=null,B=null;
+    try{ A=recOf(sel); B=selB?recOf(selB):null; }catch(e){}
+    var dlp=document.getElementById('dlProfile'); if(dlp) dlp.hidden=true;
+    if(!A){ nameEl.textContent='Select a district';
+      host.innerHTML='<p class="empty">Click any district on the map, or a row in the table below.</p>'; return; }
+    var stateView=false; try{ stateView=isStateView(); }catch(e){}
+    nameEl.innerHTML = B ? esc(A.name)+' <span class="vs">vs</span> '+esc(B.name) : esc(A.name);
+    if(stateView){
+      host.innerHTML='<p class="empty">Urban Form is published at district level. Switch the level to Districts to read these layers.</p>';
+      return;
+    }
+    var da=IND[A.code]||{}, db=B?(IND[B.code]||{}):null;
+    var h='<div class="dtop"><div>';
+    h+='<div class="eyebrow" style="margin-bottom:8px">'+esc(A.sub)+
+       (A.area_km2?' &middot; '+Math.round(A.area_km2).toLocaleString()+' km&sup2;':'')+
+       (A.pop?' &middot; '+A.pop.toLocaleString()+' people':'')+'</div>';
+    h+='<p class="pi-note" style="margin:0 0 10px;color:var(--ink-2);font-size:12px">'+
+       'Urban Form describes the housing stock. Nothing here is scored in any index, so these are '+
+       'measured values ranked against the other districts, not resilience scores.</p>';
+    h+='</div><div class="dside">'+
+       '<div class="cmpinline"><label for="cmpInline">Compare with</label>'+
+       '<div class="combo"><input id="cmpInline" type="text" role="combobox" autocomplete="off" '+
+       'aria-expanded="false" aria-controls="cmpInlineList" aria-autocomplete="list" placeholder="None">'+
+       '<ul id="cmpInlineList" class="combo-list" role="listbox" hidden></ul></div>'+
+       (B?'<button type="button" id="cmpClear">Clear</button>':'')+'</div></div></div>';
+
+    h+='<div class="ilist"><div class="igroup" style="--ig:#b45309"><h3>Urban Form</h3>';
+    if(B) h+='<div class="ind2h"><span></span><span title="'+esc(A.name)+'">'+esc(A.name)+
+             '</span><span title="'+esc(B.name)+'">'+esc(B.name)+'</span><span>Diff</span></div>';
+    LAYERS.forEach(function(L){
+      var va=da[PRE+L.k], vb=db?db[PRE+L.k]:null;
+      if(B){
+        var diff=(va!=null&&vb!=null&&!isNaN(va)&&!isNaN(vb))?va-vb:null;
+        h+='<div class="ind2"><span class="n">'+esc(L.label)+'</span>'+
+           '<span class="x">'+fmt(va,L.fmt)+'</span>'+
+           '<span class="x">'+fmt(vb,L.fmt)+'</span>'+
+           '<span class="x '+(diff==null?'':(diff>0?'up':(diff<0?'down':'')))+'">'+fmtDiff(diff,L.fmt)+'</span></div>';
+      } else {
+        var st=stat(L.k,va);
+        var meta = st ? ('rank '+st.rank+' of '+st.n+' &middot; Q'+st.quart) :
+                        '<span style="color:var(--ink-3)">no data</span>';
+        h+='<div class="ind"><span class="n">'+esc(L.label)+
+           '<span class="iunit">'+meta+'</span></span>'+
+           '<span class="b"><i style="width:'+Math.round((st?st.pos:0)*100)+'%"></i></span>'+
+           '<span class="x">'+fmt(va,L.fmt)+'</span></div>';
+      }
+    });
+    h+='</div></div>';
+    if(!B) h+='<p class="pi-note" style="margin:10px 0 0;color:var(--ink-3);font-size:11px">'+
+              'Rank 1 is the highest value. Q1 is the lowest quarter of districts, Q4 the highest. '+
+              'Formal stock and incoming supply reach 76 of 160 districts; growth 144; vacancy 153.</p>';
+    host.innerHTML=h;
+
+    var ciEl=host.querySelector('#cmpInline');
+    if(ciEl&&typeof makeCombo==='function'){
+      try{
+        var combo=makeCombo('cmpInline','cmpInlineList','None');
+        var list=activeRows().filter(inRegion).filter(function(r){ return r.code!==A.code; })
+                  .sort(function(a,b){ return a.name.localeCompare(b.name); });
+        combo.setItems(list.map(function(r){
+          return {code:r.code,label:r.name+(stateF?'':' — '+r.state)}; }));
+        if(B) combo.value=B.code;
+        combo.onChange(function(){ setCompare(combo.value||null); });
+      }catch(e){}
+    }
+    var cc=host.querySelector('#cmpClear');
+    if(cc) cc.addEventListener('click',function(){ setCompare(null); });
+  };
+
+  /* Route every renderDetail call site, not just the main dispatcher. */
+  var _rd=window.renderDetail;
+  if(typeof _rd==='function') window.renderDetail=function(){
+    if(window.__projId==='uf') return window.renderUfDetail();
+    return _rd.apply(this,arguments);
+  };
+})();
+</script>
 <script id="uf-project-identity-script">
 /* Picking an Urban Form layer was leaving the portal insisting it was in the
    Resilient Places Index: RPI highlighted in the sidebar, the RPI method notes
