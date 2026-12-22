@@ -9336,8 +9336,11 @@ if(map){
     {key:'demo',det:'.demo-det',c:'var(--g5)',title:'Demography',tag:'live',
      text:'Who lives where: population, age, households, ethnicity, income and poverty.',meta:'Census 2020 · HIES 2022',
      ico:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3c2.4-.2 4.3 1.3 5 4.2"/>'},
+    {key:'uf',det:'.uf-det',c:'#b45309',title:'Urban Form',tag:'live',
+     text:'What the housing stock is made of, how fast it is growing and how much of it stands empty.',meta:'Census 2020 · NAPIC',
+     ico:'<path d="M3 21V10l5-3 5 3v11"/><path d="M13 21V13l4-2.5 4 2.5v8"/><path d="M6.5 13.5h3M6.5 17h3M16 16h2"/>'},
     {key:'rpi',det:'.rpi-det',c:'var(--v4)',title:'Resilient Places Index',tag:'live',
-     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.0 · 160 districts',
+     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.2 · 160 districts',
      ico:'<path d="M12 3 4 6.5v5.2c0 4.4 3.3 8.1 8 9.3 4.7-1.2 8-4.9 8-9.3V6.5z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/>'},
     {key:'lst',det:'.lst-det',c:'var(--heat)',title:'Urban Heat',tag:'beta',
      text:'Where it is hottest: land surface temperature and urban heat islands from satellite data.',meta:'Landsat · ERA5-Land',
@@ -10716,7 +10719,10 @@ if(map){
 <script id="grp-script">
 (function group(){
   'use strict';
-  var BASE=['demo','sat'], PROJ=['rpi','cvi','cfc','hazard','heritage'];
+  /* railGo re-appends only the cards it knows, so a card missing from these
+     lists is left stranded ahead of the 'Base layers' label. Urban Form is a
+     base layer and belongs with demography and satellite. */
+  var BASE=['demo','sat','uf'], PROJ=['rpi','cvi','cfc','hazard','heritage'];
   function sel(k){ return '.'+k+'-det'; }
   function lpGo(force){
     var lp=document.getElementById('lpanel'); if(!lp) return false;
