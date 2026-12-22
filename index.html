@@ -7324,9 +7324,14 @@ function makeCombo(inputId,listId,allLabel){
   }
   const headOf=l=>l.split(' — ')[0];
   function rank(i,ql){                       // place name matches above state matches
-    const head=headOf(i.label).toLowerCase();
-    if(head.indexOf(ql)===0) return 0;
-    if(head.indexOf(ql)>=0) return 1;
+    const head=headOf(i.label);
+    if(window.__placeRank){
+      const ar=window.__placeRank(head,ql);
+      if(ar>=0) return ar;
+    }
+    const h=head.toLowerCase();
+    if(h.indexOf(ql)===0) return 0;
+    if(h.indexOf(ql)>=0) return 1;
     return i.label.toLowerCase().indexOf(ql)>=0 ? 2 : -1;
   }
   function open(q){
@@ -9430,7 +9435,7 @@ if(map){
     var ql=q.trim().toLowerCase();
     if(!ql){ sug.hidden=true; qi.setAttribute('aria-expanded','false'); return; }
     var ord={State:0,District:1,Mukim:2};
-    shown=idx.map(function(i){ var n=i.n.toLowerCase(); var r=n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1); return {i:i,r:r}; })
+    shown=idx.map(function(i){ var r=window.__placeRank?window.__placeRank(i.n,ql):(function(){var n=i.n.toLowerCase();return n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1);})(); return {i:i,r:r}; })
       .filter(function(x){return x.r>=0;})
       .sort(function(a,b){return a.r-b.r||ord[a.i.t]-ord[b.i.t]||a.i.n.localeCompare(b.i.n);})
       .slice(0,12).map(function(x){return x.i;});
@@ -9607,7 +9612,7 @@ if(map){
     var ql=q.trim().toLowerCase(); if(!ql){ sug.hidden=true; return; }
     if(!idx.length) idx=buildIndex();
     var ord={State:0,District:1,Mukim:2};
-    shown=idx.map(function(i){var n=i.n.toLowerCase();return {i:i,r:n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1)};})
+    shown=idx.map(function(i){return {i:i,r:window.__placeRank?window.__placeRank(i.n,ql):(function(){var n=i.n.toLowerCase();return n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1);})()};})
       .filter(function(x){return x.r>=0;}).sort(function(a,b){return a.r-b.r||ord[a.i.t]-ord[b.i.t]||a.i.n.localeCompare(b.i.n);})
       .slice(0,12).map(function(x){return x.i;});
     on=shown.length?0:-1;
@@ -10849,7 +10854,7 @@ if(map){
     var ql=q.trim().toLowerCase(); if(!ql){ sug.hidden=true; return; }
     if(!idx.length) idx=buildIndex();
     var ord={State:0,District:1,Mukim:2};
-    shown=idx.map(function(i){var n=i.n.toLowerCase();return {i:i,r:n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1)};})
+    shown=idx.map(function(i){return {i:i,r:window.__placeRank?window.__placeRank(i.n,ql):(function(){var n=i.n.toLowerCase();return n.indexOf(ql)===0?0:(n.indexOf(ql)>=0?1:-1);})()};})
       .filter(function(x){return x.r>=0;}).sort(function(a,b){return a.r-b.r||ord[a.i.t]-ord[b.i.t]||a.i.n.localeCompare(b.i.n);})
       .slice(0,10).map(function(x){return x.i;});
     on=shown.length?0:-1;
@@ -12364,4 +12369,57 @@ if(map){
 </script>
 <!-- ===== /URBAN FORM: PROJECT IDENTITY ===== -->
 
+<script id="place-alias-script">
+/* Informal place names.
+ *
+ * The place searches matched the official name only, so "Penang", "KL",
+ * "Ipoh" and "JB" found nothing. Every entry below maps an everyday name to
+ * a name that actually exists in the data - states from allStates, districts
+ * from rows - and anything ambiguous is deliberately left out. "Penang
+ * Island" spans Timur Laut and Barat Daya, for instance, so it is not here;
+ * George Town is, because it sits in Timur Laut.
+ */
+(function placeAliases(){
+  'use strict';
+  var A={
+    /* states */
+    'pulau pinang'      : ['penang','pg'],
+    'w.p. kuala lumpur' : ['kl','kuala lumpur','wp kl','wilayah persekutuan kuala lumpur'],
+    'w.p. labuan'       : ['labuan'],
+    'w.p. putrajaya'    : ['putrajaya'],
+    'melaka'            : ['malacca'],
+    'negeri sembilan'   : ['n9','negri sembilan'],
+    'terengganu'        : ['trengganu'],
+    /* districts */
+    'timur laut'        : ['george town','georgetown'],
+    'kinta'             : ['ipoh'],
+    'johor bahru'       : ['jb'],
+    'petaling'          : ['pj','petaling jaya'],
+    'kota kinabalu'     : ['kk'],
+    'melaka tengah'     : ['malacca city','bandar melaka']
+  };
+  window.__PLACE_ALIAS=A;
+
+  /* 0 = prefix match, 1 = contains, -1 = no match. Same contract the
+     existing matchers use, so an alias hit sorts exactly like a real one. */
+  window.__placeRank=function(name,ql){
+    if(!ql) return -1;
+    var n=String(name||'').toLowerCase(), alist=A[n], best=-1, i, a;
+    /* Fractional tiers inside the existing 0..1 band, so the callers' r>=0
+       test and their a.r-b.r sort both still hold. Typing "kl" otherwise put
+       Klang and Kluang - which really do start with those letters - above
+       Kuala Lumpur, which is plainly what was meant. An exact alias now
+       outranks an incidental prefix. */
+    if(n===ql) return 0;                       /* exact official name   */
+    if(alist) for(i=0;i<alist.length;i++) if(alist[i]===ql) return 0.05;  /* exact alias */
+    if(n.indexOf(ql)===0) return 0.2;          /* official name prefix  */
+    if(alist) for(i=0;i<alist.length;i++){ a=alist[i];
+      if(a.indexOf(ql)===0) return 0.3;        /* alias prefix          */
+      if(a.indexOf(ql)>=0) best=1;             /* alias contains        */
+    }
+    if(n.indexOf(ql)>=0) return 1;             /* official name contains */
+    return best;
+  };
+})();
+</script>
 </body></html>
