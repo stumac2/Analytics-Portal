@@ -4137,7 +4137,38 @@ function paint(){
 
 /* ---------- layer guide: what each index measures, what it answers, how it is built, how it is weighted ---------- */
 const CORE=['Social','Economic','Physical','Climate'];
-function sideKeys(d,isCap){ return M.meta[d].map(m=>M.pref[d]+m[0]).filter(k=>!!(M.cap&&M.cap[k])===isCap); }
+/* ---------- the scored set ----------
+   M.meta lists every registered DISPLAY layer; only a subset is scored into the
+   index. Nothing in the portal recorded which, so every weighting statement
+   counted display layers instead: the published table claimed 85 indicators
+   against an actual 36, and told readers each Physical vulnerability indicator
+   carried 0.6% when it carries 6.25%.
+
+   This list is the v1.2 scored set, recovered from the data and verified: the
+   mean of each side below reproduces the stored Domain_CAP / Domain_VUL for all
+   160 districts, and geomean(CAP,VUL) reproduces each domain, and the geometric
+   mean of the four domains reproduces RPI_core.                               */
+const SCORED={
+  Social:{
+    cap:['soc_Life expectancy', 'soc_Family interaction', 'soc_Neighbour interaction', 'soc_HH_savings'],
+    vul:['soc_GINI', 'soc_Infant mortality', 'soc_Over65', 'soc_Relative poverty', 'soc_Suicide rate', 'soc_Under5', 'soc_crowding', 'soc_substandard']
+  },
+  Economic:{
+    cap:['eco_HHI', 'eco_Edu_comp', 'eco_Participation_rate', 'eco_Income_growth'],
+    vul:['eco_Income_adequacy', 'eco_Poverty', 'eco_Unemployment_rate']
+  },
+  Physical:{
+    cap:['phy_piped_water', 'phy_electricity', 'phy_waste_collection'],
+    vul:['phy_road_deaths', 'phy_travel_health_min']
+  },
+  Climate:{
+    cap:['cli_canopy_resid', 'cli_canopy_repl', 'cli_crop_diversity'],
+    vul:['cli_coastal_share', 'cli_exposure_built', 'cli_flood_susceptibility', 'cli_landslide_susceptibility', 'cli_mean_temp_C', 'cli_precip_stddev_mm', 'cli_uhi_anomaly_C', 'cli_warming_trend', 'cli_wettest_month_mm']
+  }
+};
+const SCORED_N=Object.values(SCORED).reduce((a,s)=>a+s.cap.length+s.vul.length,0);  // 36
+function isScored(k){ return Object.values(SCORED).some(s=>s.cap.indexOf(k)>=0||s.vul.indexOf(k)>=0); }
+function sideKeys(d,isCap){ return SCORED[d]?(isCap?SCORED[d].cap:SCORED[d].vul):[]; }
 function nSide(d,isCap){ return sideKeys(d,isCap).length; }
 const pct=x=>(x*100).toFixed(1)+'%';
 const GUIDE={
@@ -4219,6 +4250,18 @@ function renderLayerInfo(){
   }
   if(indKey){
     const d=DOMOF(indKey), md=META(indKey), isCap=!!(M.cap&&M.cap[indKey]), n=nSide(d,isCap);
+    /* A registered layer that is not in SCORED carries no weight at all. Saying
+       otherwise told readers a display layer was part of the index. */
+    if(!isScored(indKey)){
+      const _md=md||[null,indKey];
+      box.innerHTML='<summary><span class="chev">\u25b6</span>About this layer: '+
+        '<span class="li-name">'+(_md[1]||indKey)+'</span></summary>'+
+        '<p class="li-lede">A '+d+' layer shown on the map for context. It is <b>not scored '+
+        'into the Resilient Places Index</b> and carries no weight in any district\u2019s score.</p>';
+      box.style.display='';
+      box.open = box.dataset.init ? wasOpen : false; box.dataset.init='1';
+      return;
+    }
     name=md[1];
     lede=`A single ${isCap?'capacity':'vulnerability'} indicator in the ${d} domain${md[2]?', reported at state level and repeated for every district in the state':''}.`+
          ` Values are winsorised at the 2nd and 98th percentile and min-max normalised to 0–1 across 160 districts, so 1 is the most resilient. Use the Raw values toggle to see the original units.`;
@@ -4319,6 +4362,7 @@ function renderProjectLayerInfo(proj){
    <p><b>Climate is now an equal fourth domain.</b> It correlates negatively with Economic (&minus;0.32) and Physical (&minus;0.30), so adding it moves districts by 28 places on average and 137 at the extreme, with Penang and the Federal Territories falling furthest for being small, hot and coastal. The weighting menu lets you adjust all four domains between 15% and 35% to test sensitivity.</p>
    <p><b>The pilot uses equal weights at every level.</b> Each domain is one quarter of the index, each capacity or vulnerability side is one eighth, and indicators share their side equally. No weight has been tuned. This is a deliberate default, not an empirical finding: there is no validated outcome to calibrate against yet, and no stakeholder weighting exercise has been run. Equal weighting is the most transparent starting point and the easiest to challenge. It is the usual baseline in the OECD/JRC <i>Handbook on Constructing Composite Indicators</i> (2008).</p>
    <p><b>Geometric means, not plain averages, at domain and side level.</b> This limits compensation: a strong economy cannot fully offset weak social conditions, and a district must do reasonably well on every domain to score high. Capacity and vulnerability correlate at only +0.4, so pooling them would have let resources mask exposure.</p>
+   <p><b>The index scores ${SCORED_N} indicators.</b> The map carries more layers than that for context; they are shown but not scored, and an unscored layer says so in its own panel.</p>
    <p><b>Equal weight per side means unequal weight per indicator.</b> An indicator’s share of the headline index (roughly, its sensitivity at the mean) is one eighth divided by the number of indicators on its side:</p>
    <div style="overflow-x:auto"><table class="wtbl"><thead><tr><th>Domain</th><th>Side</th><th class="n">Indicators</th><th class="n">Side share</th><th class="n">Each indicator</th><th>Indicators</th></tr></thead><tbody>${rows}</tbody></table></div>
    <p>The spread runs from ${pct(minShare)} to ${pct(maxShare)}. At v0.9 unemployment was the only Economic vulnerability indicator and carried one sixth of the index alone; the HIES 2024 poverty rate and income-to-expenditure ratio added at v1.0 cut that to a third of the side. Climate vulnerability has the most indicators at seven, each carrying a correspondingly smaller share.</p>
