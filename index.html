@@ -9416,7 +9416,7 @@ if(map){
      text:'What the housing stock is made of, how fast it is growing and how much of it stands empty.',meta:'Census 2020 · NAPIC',
      ico:'<path d="M3 21V10l5-3 5 3v11"/><path d="M13 21V13l4-2.5 4 2.5v8"/><path d="M6.5 13.5h3M6.5 17h3M16 16h2"/>'},
     {key:'rpi',det:'.rpi-det',c:'var(--v4)',title:'Resilient Places Index',tag:'live',
-     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.4 · 160 districts',
+     text:'How well places can absorb shocks, scored across social, economic, physical and climate factors.',meta:'v1.5 · 160 districts',
      ico:'<path d="M12 3 4 6.5v5.2c0 4.4 3.3 8.1 8 9.3 4.7-1.2 8-4.9 8-9.3V6.5z"/><path d="m8.5 12 2.4 2.4 4.6-4.8"/>'},
     {key:'lst',det:'.lst-det',c:'var(--heat)',title:'Urban Heat',tag:'beta',
      text:'Where it is hottest: land surface temperature and urban heat islands from satellite data.',meta:'Landsat · ERA5-Land',
@@ -11651,8 +11651,8 @@ if(map){
 </script>
 <!-- ===== /RESILIENT PLACES INDEX: v1.2 ===== -->
 
-<!-- ===== RESILIENT PLACES INDEX: v1.3 + v1.4 ===== -->
-<script id="rpi-v14-script">
+<!-- ===== RESILIENT PLACES INDEX: v1.3 + v1.4 + v1.5 ===== -->
+<script id="rpi-v15-script">
 /* v1.3 - rebalancing capacity against vulnerability.
 
    Why. Under v1.2 an indicator's share of the index was 12.5% divided by the
@@ -11718,7 +11718,35 @@ if(map){
   var ADD = {'phy_school_access':0,
              'soc_Schools':1, 'eco_Purchasing_power':1,
              'phy_energy':1, 'phy_nrw':0, 'phy_lecz_below_5m':0,
-             'cli_forest_share':1, 'cli_water_margin':1};
+             'cli_forest_share':1, 'cli_water_margin':1,
+             'eco_not_owner_occupied':0};
+  /* v1.5: tenure insecurity, the first Economic vulnerability indicator added
+     since v1.0 and the first built from outside the existing layer set.
+     Source: Census 2020 Special Report on Living Quarters, Table 6 (head of
+     household by type of housing unit, ownership status and administrative
+     district). Share NOT owner-occupied = 1 - individually owned / total,
+     so it counts households renting from a landlord, in employer or
+     government quarters, and co-operative tenancies.
+
+     Validation: the extracted districts reconcile exactly to the published
+     national totals (7,757,724 units, 5,537,145 owner-occupied); coverage
+     160/160; IQR 15.9pp, well clear of the 8.8pp that disqualified
+     phy_jrc_occurrence. Winsorised at 5.4%/71.5% and direction-corrected
+     like every other indicator. Max |r| against its own side is +0.513
+     (unemployment), inside the panel's 0.70 bar.
+
+     The companion proposal, household safety equipment, was NOT built. The
+     only district-level measure in that report is CCTV (Table 17), and the
+     source is not usable: Census 2020 puts Kelantan at 55.7% of housing
+     units with CCTV, above Selangor at 31.6% and near Kuala Lumpur at
+     57.4%, while neighbouring Terengganu reports 3.6%. The extraction is
+     faithful - districts sum exactly to the state row - so the anomaly is
+     in the source. It is not scored and not registered.
+
+     Informal employment, the second Economic vulnerability proposal, has no
+     district-level release: lfs_district carries headline aggregates only,
+     and employment status is published monthly at national level. */
+  var TENURE = {"10_1":0.7064,"10_2":0.6287,"10_3":0.6201,"10_4":0.7472,"10_5":0.5878,"10_6":0.8212,"10_7":0.5874,"10_8":0.6264,"10_9":0.5347,"11_1":0.7998,"11_2":0.6483,"11_3":0.6048,"11_4":0.7213,"11_5":0.7887,"11_6":0.8399,"11_7":0.74,"11_8":0.7245,"12_1":0.3935,"12_10":0.3991,"12_11":0.2187,"12_12":0.2936,"12_13":0.7223,"12_14":0.7382,"12_15":0.8564,"12_16":0.5784,"12_17":0.4885,"12_18":0.3493,"12_19":0.1385,"12_2":0.2667,"12_20":0.5411,"12_21":0.4857,"12_22":0.6588,"12_23":0.3245,"12_24":0.114,"12_25":0.4164,"12_26":0.0,"12_27":0.0,"12_3":0.7086,"12_4":0.3512,"12_5":0.0,"12_6":0.0618,"12_7":0.2651,"12_8":0.0485,"12_9":0.7029,"13_1":0.7514,"13_10":0.9022,"13_11":0.8882,"13_12":0.9642,"13_13":0.5601,"13_14":1.0,"13_15":0.6491,"13_16":0.7086,"13_17":0.4501,"13_18":0.8628,"13_19":0.4408,"13_2":0.9669,"13_20":0.5559,"13_21":0.7167,"13_22":0.7616,"13_23":0.4288,"13_24":0.6782,"13_25":0.4559,"13_26":0.6771,"13_27":0.7195,"13_28":0.485,"13_29":1.0,"13_3":0.7627,"13_30":1.0,"13_31":0.783,"13_32":0.9849,"13_33":0.8421,"13_34":1.0,"13_35":0.5305,"13_36":0.1797,"13_37":0.6156,"13_38":0.3577,"13_39":0.3591,"13_4":0.7349,"13_40":0.787,"13_5":0.9421,"13_6":0.8504,"13_7":0.8488,"13_8":0.9001,"13_9":0.8944,"14_1":0.4195,"15_1":0.3684,"16_1":0.0,"1_1":0.8542,"1_10":0.8316,"1_2":0.6382,"1_3":0.6794,"1_4":0.6435,"1_5":0.6323,"1_6":0.8769,"1_7":0.7479,"1_8":0.7202,"1_9":0.6788,"2_1":0.8409,"2_10":0.9288,"2_11":0.9462,"2_12":0.9245,"2_2":0.862,"2_3":0.8468,"2_4":0.8178,"2_5":0.8355,"2_6":0.7837,"2_7":0.4785,"2_8":0.9041,"2_9":0.9283,"3_1":0.9019,"3_10":0.6601,"3_11":0.7832,"3_2":0.7384,"3_3":0.8181,"3_4":0.881,"3_5":0.8739,"3_6":0.7468,"3_7":0.8657,"3_8":0.5322,"3_9":0.7265,"4_1":0.7908,"4_2":0.8459,"4_3":0.7468,"5_1":0.7853,"5_2":0.861,"5_3":0.6446,"5_4":0.7458,"5_5":0.6821,"5_6":0.7162,"5_7":0.7798,"6_1":0.6907,"6_10":0.7386,"6_11":0.7283,"6_2":0.416,"6_3":0.7291,"6_4":0.6782,"6_5":0.7626,"6_6":0.6573,"6_7":0.8209,"6_8":0.7465,"6_9":0.5936,"7_1":0.6421,"7_2":0.7631,"7_3":0.7714,"7_4":0.679,"7_5":0.6768,"8_1":0.7413,"8_10":0.7884,"8_11":0.4995,"8_12":0.6238,"8_13":0.8082,"8_2":0.6653,"8_3":0.7798,"8_4":0.7785,"8_5":0.8229,"8_6":0.7487,"8_7":0.7557,"8_8":0.7426,"8_9":0.7155,"9_1":0.822};
   var DOMS = ['Social','Economic','Physical','Climate'];
   var FIELDS = ['Social','Economic','Physical','Climate','Social_CAP','Social_VUL',
                 'Economic_CAP','Economic_VUL','Physical_CAP','Physical_VUL',
@@ -11729,9 +11757,18 @@ if(map){
   function go(){
     if (typeof IND==='undefined' || typeof M==='undefined' || typeof rows==='undefined'
         || !rows.length || typeof MAP==='undefined' || typeof SD==='undefined') return setTimeout(go,200);
-    if (M.version === '1.4') return;
+    if (M.version === '1.5') return;
     if (M.version !== '1.2') return setTimeout(go,200);   /* must follow v1.2, never replace v1.1 */
     try {
+      /* land the new series in IND and register it as a layer before scoring */
+      Object.keys(TENURE).forEach(function(c){ if(IND[c]) IND[c]['eco_not_owner_occupied']=TENURE[c]; });
+      if (M.short) M.short['eco_not_owner_occupied']='Not owner-occupied';
+      if (M.units) M.units['eco_not_owner_occupied']=['%',1,1];
+      if (M.meta && M.meta.Economic &&
+          !M.meta.Economic.some(function(x){ return x[0]==='not_owner_occupied'; })) {
+        M.meta.Economic.push(['not_owner_occupied',
+          'Households not owner-occupying (renting, quarters or co-operative)',0]);
+      }
       var cap={};
       Object.keys(M.cap).forEach(function(k){ if(RETIRE.indexOf(k)<0) cap[k]=M.cap[k]; });
       Object.keys(ADD).forEach(function(k){ cap[k]=ADD[k]; });
@@ -11821,13 +11858,13 @@ if(map){
         });
       }
 
-      M.version = '1.4';
+      M.version = '1.5';
     } catch (e) { /* leave v1.2 standing rather than publish a half-applied index */ }
   }
   go();
 })();
 </script>
-<!-- ===== /RESILIENT PLACES INDEX: v1.3 + v1.4 ===== -->
+<!-- ===== /RESILIENT PLACES INDEX: v1.3 + v1.4 + v1.5 ===== -->
 
 
 <!-- ===== URBAN FORM: HOUSING BASE LAYERS ===== -->
@@ -12115,7 +12152,8 @@ if(map){
 (function versionStamp(){
   'use strict';
   var DATES = { '1.0':'29 Oct 2026', '1.1':'10 Dec 2026', '1.2':'11 Dec 2026',
-                '1.3':'22 Dec 2026', '1.4':'22 Dec 2026' };
+                '1.3':'22 Dec 2026', '1.4':'22 Dec 2026',
+                '1.5':'22 Dec 2026' };
   var done = false;
   function paint(){
     if (done) return true;
